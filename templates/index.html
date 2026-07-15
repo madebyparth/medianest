@@ -1,0 +1,673 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="relative overflow-hidden">
+
+    <!-- Hidden File Input for Manual Trigger -->
+    <input type="file" id="global-file-input" class="hidden" onchange="handleFileUpload(this.files)">
+
+    <!-- Drag Overlay (Hidden by default) -->
+    <div id="drag-overlay"
+        class="fixed inset-0 z-[100] bg-indigo-600/90 backdrop-blur-sm hidden flex items-center justify-center transition-all duration-300">
+        <div class="text-center animate-bounce">
+            <svg class="mx-auto h-24 w-24 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+            <h2 class="mt-4 text-4xl font-bold text-white">Drop to Upload</h2>
+        </div>
+    </div>
+
+    <!-- Upload Status/Result Overlay (Hidden by default) -->
+    <div id="status-overlay"
+        class="fixed inset-0 z-[101] bg-slate-900/90 backdrop-blur-md hidden flex items-center justify-center">
+        <div
+            class="bg-slate-800 p-8 rounded-2xl shadow-2xl max-w-md w-full border border-slate-700 text-center relative">
+            <button onclick="closeStatus()" class="absolute top-4 right-4 text-slate-400 hover:text-white">
+                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+
+            <div id="upload-spinner">
+                <!-- Upload Icon -->
+                <div class="mx-auto flex items-center justify-center h-14 w-14 rounded-full bg-indigo-500/10 border border-indigo-500/20 mb-4">
+                    <svg class="h-7 w-7 text-indigo-400 animate-bounce" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                    </svg>
+                </div>
+
+                <h3 class="text-lg font-bold text-white" id="upload-title">Uploading...</h3>
+                <p class="text-xs text-slate-400 mt-1 truncate max-w-xs mx-auto font-mono" id="upload-filename"></p>
+
+                <!-- Progress Bar -->
+                <div class="mt-5 mb-3">
+                    <div class="flex justify-between items-center mb-1.5">
+                        <span class="text-xs font-medium text-slate-400" id="upload-percent">0%</span>
+                        <span class="text-xs text-slate-500" id="upload-batch-info"></span>
+                    </div>
+                    <div class="w-full bg-slate-700/50 rounded-full h-3 overflow-hidden">
+                        <div id="upload-progress-bar" class="h-3 rounded-full bg-gradient-to-r from-indigo-600 via-indigo-500 to-purple-500 transition-all duration-200 ease-out relative" style="width: 0%">
+                            <div class="absolute inset-0 bg-white/10 animate-pulse rounded-full"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stats Row -->
+                <div class="flex justify-between items-center text-xs mt-3">
+                    <div class="flex items-center gap-1.5 text-slate-400">
+                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                        </svg>
+                        <span id="upload-speed">Calculating...</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-slate-400">
+                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span id="upload-eta">Estimating...</span>
+                    </div>
+                </div>
+
+                <!-- Transferred -->
+                <p class="text-[11px] text-slate-500 mt-2 font-mono" id="upload-transferred"></p>
+            </div>
+
+            <div id="upload-success" class="hidden">
+                <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-green-100 mb-4">
+                    <svg class="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                </div>
+                <h3 class="text-xl font-bold text-white">Upload Complete!</h3>
+                <div class="mt-6 flex items-center justify-between bg-slate-900 p-3 rounded-lg border border-slate-700">
+                    <input type="text" id="result-link" readonly
+                        class="bg-transparent text-indigo-400 text-sm w-full outline-none font-mono">
+                    <button onclick="copyLink()" class="ml-2 text-slate-400 hover:text-white" title="Copy">
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="mt-6 flex space-x-3">
+                    <a id="view-btn" href="#" target="_blank"
+                        class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg transition-colors">
+                        View File
+                    </a>
+                    <button onclick="closeStatus()"
+                        class="flex-1 bg-slate-700 hover:bg-slate-600 text-white font-bold py-2 px-4 rounded-lg transition-colors">
+                        Close
+                    </button>
+                </div>
+            </div>
+
+            <div id="upload-error" class="hidden">
+                <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100 mb-4">
+                    <svg class="h-6 w-6 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </div>
+                <h3 class="text-xl font-bold text-white">Upload Failed</h3>
+                <p id="error-msg" class="mt-2 text-slate-400 text-sm">Something went wrong.</p>
+                <button onclick="closeStatus()"
+                    class="mt-6 w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-2 px-4 rounded-lg transition-colors">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hero Section -->
+    <div class="relative pt-16 pb-32 sm:pt-24 sm:pb-40">
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center sm:text-left">
+            <div class="lg:grid lg:grid-cols-12 lg:gap-8">
+                <div class="sm:text-center md:max-w-2xl md:mx-auto lg:col-span-6 lg:text-left">
+                    <h1>
+                        <span
+                            class="block text-sm font-semibold uppercase tracking-wide text-indigo-500 sm:text-base lg:text-sm xl:text-base">Infinite
+                            Storage</span>
+                        <span class="mt-1 block text-4xl tracking-tight font-extrabold sm:text-5xl xl:text-6xl">
+                            <span class="block">Store your media</span>
+                            <span class="block gradient-text">Without Limits</span>
+                        </span>
+                    </h1>
+                    <p class="mt-3 text-base text-slate-400 sm:mt-5 sm:text-xl lg:text-lg xl:text-xl">
+                        Upload images, videos, and audio files securely. Powered by advanced storage technology for
+                        reliable access.
+                    </p>
+                    <div class="mt-8 sm:max-w-lg sm:mx-auto sm:text-center lg:text-left lg:mx-0">
+                        <button onclick="document.getElementById('global-file-input').click()"
+                            class="inline-flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-full text-white bg-indigo-600 hover:bg-indigo-700 md:py-4 md:text-lg shadow-lg shadow-indigo-500/30 transition-all hover:scale-105">
+                            Upload Now
+                        </button>
+                        <p class="mt-3 text-sm text-slate-500">
+                            Drag & Drop anywhere or click above.
+                        </p>
+                    </div>
+                </div>
+                <!-- Interactive Element -->
+                <div
+                    class="mt-12 relative sm:max-w-lg sm:mx-auto lg:mt-0 lg:max-w-none lg:mx-0 lg:col-span-6 lg:flex lg:items-center">
+                    <div class="relative mx-auto w-full rounded-lg shadow-lg lg:max-w-md">
+                        <div class="relative block w-full bg-slate-800 rounded-2xl overflow-hidden glass p-6 aspect-square flex items-center justify-center cursor-pointer hover:bg-slate-800/80 transition-colors group"
+                            onclick="document.getElementById('global-file-input').click()">
+                            <div class="text-center group-hover:scale-105 transition-transform duration-300">
+                                <svg class="mx-auto h-24 w-24 text-indigo-500" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                        d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                                </svg>
+                                <h3 class="mt-4 text-xl font-medium text-white">Click or Drop File</h3>
+                                <p class="mt-2 text-slate-400">Images, Videos, Audio</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Features Section -->
+    <div id="features" class="py-24 bg-slate-900/30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <h2 class="text-base font-semibold text-indigo-400 tracking-wide uppercase">Features</h2>
+                <p class="mt-2 text-3xl leading-8 font-extrabold tracking-tight text-white sm:text-4xl">
+                    Everything you need
+                </p>
+            </div>
+
+            <div class="mt-20">
+                <div class="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+                    <!-- Feature 1 -->
+                    <div class="pt-6">
+                        <div class="flow-root glass rounded-2xl px-6 pb-8">
+                            <div class="-mt-6">
+                                <div>
+                                    <span
+                                        class="inline-flex items-center justify-center p-3 bg-indigo-500 rounded-xl shadow-lg shadow-indigo-500/30">
+                                        <svg class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24"
+                                            stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+                                        </svg>
+                                    </span>
+                                </div>
+                                <h3 class="mt-8 text-lg font-medium text-white tracking-tight">Cloud Storage</h3>
+                                <p class="mt-5 text-base text-slate-400">
+                                    Secure, reliable, and always accessible. Your files are stored safely in the cloud.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Feature 2 -->
+                    <div class="pt-6">
+                        <div class="flow-root glass rounded-2xl px-6 pb-8">
+                            <div class="-mt-6">
+                                <div>
+                                    <span
+                                        class="inline-flex items-center justify-center p-3 bg-indigo-500 rounded-xl shadow-lg shadow-indigo-500/30">
+                                        <svg class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24"
+                                            stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                                        </svg>
+                                    </span>
+                                </div>
+                                <h3 class="mt-8 text-lg font-medium text-white tracking-tight">Secure Access</h3>
+                                <p class="mt-5 text-base text-slate-400">
+                                    Advanced security features to keep your private files private.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Feature 3 -->
+                    <div class="pt-6">
+                        <div class="flow-root glass rounded-2xl px-6 pb-8">
+                            <div class="-mt-6">
+                                <div>
+                                    <span
+                                        class="inline-flex items-center justify-center p-3 bg-indigo-500 rounded-xl shadow-lg shadow-indigo-500/30">
+                                        <svg class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24"
+                                            stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M13 10V3L4 14h7v7l9-11h-7z" />
+                                        </svg>
+                                    </span>
+                                </div>
+                                <h3 class="mt-8 text-lg font-medium text-white tracking-tight">High Speed</h3>
+                                <p class="mt-5 text-base text-slate-400">
+                                    Lightning fast uploads and downloads, optimized for media content.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pricing Section -->
+    <div id="pricing" class="py-24">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <h2 class="text-3xl font-extrabold text-white sm:text-4xl">Pricing Plans</h2>
+                <p class="mt-4 text-xl text-slate-400">Choose the perfect plan for your needs</p>
+            </div>
+            <div class="mt-16 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+
+                <!-- Free No Reg -->
+                <div
+                    class="rounded-2xl glass p-8 border-t-2 border-slate-700 hover:border-indigo-500 transition-colors">
+                    <h3 class="text-xl font-semibold text-white">Guest</h3>
+                    <p class="mt-4 text-slate-400">For quick shares</p>
+                    <p class="mt-8">
+                        <span class="text-4xl font-extrabold text-white">Free</span>
+                    </p>
+                    <ul class="mt-8 space-y-4">
+                        <li class="flex items-center text-slate-300">
+                            <svg class="h-5 w-5 text-green-400 mr-3" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M5 13l4 4L19 7" />
+                            </svg>
+                            5MB per file
+                        </li>
+                        <li class="flex items-center text-slate-300">
+                            <svg class="h-5 w-5 text-green-400 mr-3" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M5 13l4 4L19 7" />
+                            </svg>
+                            50 uploads/day
+                        </li>
+                        <li class="flex items-center text-slate-300">
+                            <svg class="h-5 w-5 text-green-400 mr-3" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M5 13l4 4L19 7" />
+                            </svg>
+                            24h File Expiry
+                        </li>
+                        <li class="flex items-center text-slate-500">
+                            <svg class="h-5 w-5 text-slate-600 mr-3" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                            No File Management
+                        </li>
+                    </ul>
+                    <button onclick="document.getElementById('global-file-input').click()"
+                        class="mt-8 block w-full bg-slate-800 border border-slate-700 rounded-lg py-3 text-center font-medium text-white hover:bg-slate-700 transition-colors">Upload
+                        Now</button>
+                </div>
+
+                <!-- Free Reg -->
+                <div
+                    class="rounded-2xl glass p-8 border-t-2 border-indigo-500 relative transform scale-105 shadow-2xl shadow-indigo-900/20">
+                    <span
+                        class="absolute top-0 right-0 -mt-3 -mr-3 bg-indigo-500 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wide shadow-lg">Popular</span>
+                    <h3 class="text-xl font-semibold text-white">Member</h3>
+                    <p class="mt-4 text-slate-400">For personal use</p>
+                    <p class="mt-8">
+                        <span class="text-4xl font-extrabold text-white">Free</span>
+                        <span class="text-base font-medium text-slate-400">/ forever</span>
+                    </p>
+                    <ul class="mt-8 space-y-4">
+                        <li class="flex items-center text-slate-300">
+                            <svg class="h-5 w-5 text-green-400 mr-3" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M5 13l4 4L19 7" />
+                            </svg>
+                            50MB per file
+                        </li>
+                        <li class="flex items-center text-slate-300">
+                            <svg class="h-5 w-5 text-green-400 mr-3" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M5 13l4 4L19 7" />
+                            </svg>
+                            200MB Total Storage
+                        </li>
+                        <li class="flex items-center text-slate-300">
+                            <svg class="h-5 w-5 text-green-400 mr-3" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M5 13l4 4L19 7" />
+                            </svg>
+                            File Management
+                        </li>
+                        <li class="flex items-center text-slate-300">
+                            <svg class="h-5 w-5 text-green-400 mr-3" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M5 13l4 4L19 7" />
+                            </svg>
+                            100 API Req/day
+                        </li>
+                    </ul>
+                    <a href="/login"
+                        class="mt-8 block w-full bg-indigo-600 rounded-lg py-3 text-center font-medium text-white hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-500/40">Register
+                        Free</a>
+                </div>
+
+                <!-- Premium -->
+                <div class="rounded-2xl glass p-8 border-t-2 border-slate-700 hover:border-amber-500 transition-colors">
+                    <h3 class="text-xl font-semibold text-amber-500">Premium</h3>
+                    <p class="mt-4 text-slate-400">For power users</p>
+                    <p class="mt-8">
+                        <span id="premium-price" class="text-4xl font-extrabold text-white">$1.49</span>
+                        <span id="premium-subtext" class="text-base font-medium text-slate-400">/ first mo</span>
+                    </p>
+                    <ul class="mt-8 space-y-4">
+                        <li class="flex items-center text-slate-300">
+                            <svg class="h-5 w-5 text-green-400 mr-3" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M5 13l4 4L19 7" />
+                            </svg>
+                            2GB per file
+                        </li>
+                        <li class="flex items-center text-slate-300">
+                            <svg class="h-5 w-5 text-green-400 mr-3" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M5 13l4 4L19 7" />
+                            </svg>
+                            Unlimited Storage
+                        </li>
+                        <li class="flex items-center text-slate-300">
+                            <svg class="h-5 w-5 text-green-400 mr-3" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M5 13l4 4L19 7" />
+                            </svg>
+                            Unlimited API
+                        </li>
+                        <li class="flex items-center text-slate-300">
+                            <svg class="h-5 w-5 text-green-400 mr-3" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M5 13l4 4L19 7" />
+                            </svg>
+                            Analytics & CDN
+                        </li>
+                        <li class="flex items-center text-slate-300">
+                            <svg class="h-5 w-5 text-green-400 mr-3" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M5 13l4 4L19 7" />
+                            </svg>
+                            Batch Uploads
+                        </li>
+                    </ul>
+                    <a href="/billing"
+                        class="mt-8 block w-full bg-slate-800 border border-slate-700 rounded-lg py-3 text-center font-medium text-white hover:bg-slate-700 transition-colors">Go
+                        Premium</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Global Variables
+    const dragOverlay = document.getElementById('drag-overlay');
+    const statusOverlay = document.getElementById('status-overlay');
+    const uploadSpinner = document.getElementById('upload-spinner');
+    const uploadSuccess = document.getElementById('upload-success');
+    const uploadError = document.getElementById('upload-error');
+    const resultLink = document.getElementById('result-link');
+    const viewBtn = document.getElementById('view-btn');
+    const errorMsg = document.getElementById('error-msg');
+
+    // Drag & Drop Handling
+    let dragCounter = 0;
+
+    document.body.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        dragCounter++;
+        dragOverlay.classList.remove('hidden');
+    });
+
+    document.body.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        dragCounter--;
+        if (dragCounter === 0) {
+            dragOverlay.classList.add('hidden');
+        }
+    });
+
+    document.body.addEventListener('dragover', (e) => {
+        e.preventDefault(); // Necessary to allow dropping
+    });
+
+    document.body.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragCounter = 0; // Reset
+        dragOverlay.classList.add('hidden');
+
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            handleFileUpload(e.dataTransfer.files);
+        }
+    });
+
+    // Progress UI Elements
+    const progressBar = document.getElementById('upload-progress-bar');
+    const percentText = document.getElementById('upload-percent');
+    const speedText = document.getElementById('upload-speed');
+    const etaText = document.getElementById('upload-eta');
+    const filenameText = document.getElementById('upload-filename');
+    const titleText = document.getElementById('upload-title');
+    const transferredText = document.getElementById('upload-transferred');
+
+    // Format bytes to human-readable
+    function formatBytes(bytes) {
+        if (bytes === 0) return '0 B';
+        const units = ['B', 'KB', 'MB', 'GB'];
+        const k = 1024;
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return (bytes / Math.pow(k, i)).toFixed(i > 0 ? 2 : 0) + ' ' + units[i];
+    }
+
+    // Format seconds to human-readable ETA
+    function formatETA(seconds) {
+        if (!isFinite(seconds) || seconds < 0) return 'Calculating...';
+        if (seconds < 1) return '< 1s';
+        if (seconds < 60) return Math.ceil(seconds) + 's';
+        const mins = Math.floor(seconds / 60);
+        const secs = Math.ceil(seconds % 60);
+        if (mins < 60) return `${mins}m ${secs}s`;
+        const hrs = Math.floor(mins / 60);
+        return `${hrs}h ${mins % 60}m`;
+    }
+
+    // File Input Handling (Manual Trigger)
+    function handleFileUpload(files) {
+        if (files.length === 0) return;
+        const file = files[0];
+        uploadFile(file);
+    }
+
+    // Upload Logic with Progress
+    function uploadFile(file) {
+        // Show status overlay
+        statusOverlay.classList.remove('hidden');
+        uploadSpinner.classList.remove('hidden');
+        uploadSuccess.classList.add('hidden');
+        uploadError.classList.add('hidden');
+
+        // Reset progress UI
+        progressBar.style.width = '0%';
+        percentText.textContent = '░░░░░░░░░░ 0%';
+        speedText.textContent = 'Calculating...';
+        etaText.textContent = 'Estimating...';
+        filenameText.textContent = file.name;
+        titleText.textContent = 'Uploading....';
+        transferredText.textContent = `0 B / ${formatBytes(file.size)}`;
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        const taskId = 'task_' + Math.random().toString(36).substring(2, 15) + Date.now().toString(36);
+        const xhr = new XMLHttpRequest();
+        const startTime = Date.now();
+        let lastLoaded = 0;
+        let lastTime = startTime;
+        let smoothSpeed = 0;
+        let pollInterval = null;
+
+        xhr.upload.addEventListener('progress', (e) => {
+            if (!e.lengthComputable) return;
+
+            const now = Date.now();
+            const elapsed = (now - startTime) / 1000;
+            const intervalTime = (now - lastTime) / 1000;
+            const percent = Math.round((e.loaded / e.total) * 100);
+
+            if (intervalTime > 0.2) {
+                const intervalBytes = e.loaded - lastLoaded;
+                const instantSpeed = intervalBytes / intervalTime;
+                smoothSpeed = smoothSpeed === 0 ? instantSpeed : smoothSpeed * 0.7 + instantSpeed * 0.3;
+                lastLoaded = e.loaded;
+                lastTime = now;
+            }
+
+            const avgSpeed = elapsed > 0 ? e.loaded / elapsed : 0;
+            const remaining = e.total - e.loaded;
+            const eta = avgSpeed > 0 ? remaining / avgSpeed : Infinity;
+
+            const displaySpeed = smoothSpeed || avgSpeed;
+            let speedStr;
+            if (displaySpeed >= 1024 * 1024) {
+                speedStr = (displaySpeed / (1024 * 1024)).toFixed(1) + ' MB/s';
+            } else if (displaySpeed >= 1024) {
+                speedStr = (displaySpeed / 1024).toFixed(0) + ' KB/s';
+            } else {
+                speedStr = Math.round(displaySpeed) + ' B/s';
+            }
+
+            const filled = Math.floor(percent / 10);
+            const bar = "█".repeat(filled) + "░".repeat(10 - filled);
+
+            progressBar.style.width = percent + '%';
+            percentText.textContent = `${bar} ${percent}%`;
+            speedText.textContent = speedStr;
+            etaText.textContent = 'ETA: ' + formatETA(eta);
+            transferredText.textContent = `${formatBytes(e.loaded)} / ${formatBytes(e.total)}`;
+
+            if (e.loaded === e.total && !pollInterval) {
+                // Start polling Telegram upload progress
+                pollInterval = setInterval(async () => {
+                    try {
+                        const res = await fetch(`/upload-status/${taskId}`);
+                        const statusData = await res.json();
+                        if (statusData.status === 'uploading_to_telegram') {
+                            titleText.textContent = 'Saving to secure cloud....';
+                            progressBar.style.width = statusData.percent + '%';
+                            percentText.textContent = statusData.progress_text;
+                            speedText.textContent = statusData.speed;
+                            etaText.textContent = statusData.eta;
+                            transferredText.textContent = statusData.transferred + (statusData.part_info ? ' • ' + statusData.part_info : '');
+                        } else if (statusData.status === 'completed' || statusData.status === 'failed') {
+                            clearInterval(pollInterval);
+                            pollInterval = null;
+                        }
+                    } catch (err) {
+                        console.error("Error polling status:", err);
+                    }
+                }, 400);
+            }
+        });
+
+        xhr.addEventListener('load', () => {
+            if (pollInterval) {
+                clearInterval(pollInterval);
+                pollInterval = null;
+            }
+            progressBar.style.width = '100%';
+            percentText.textContent = '██████████ 100%';
+            speedText.textContent = 'Done';
+            etaText.textContent = 'Complete';
+            transferredText.textContent = `${formatBytes(file.size)} / ${formatBytes(file.size)}`;
+
+            uploadSpinner.classList.add('hidden');
+            try {
+                const data = JSON.parse(xhr.responseText);
+                if (data.success) {
+                    uploadSuccess.classList.remove('hidden');
+                    const link = window.location.origin + '/view/' + data.file_id;
+                    resultLink.value = link;
+                    viewBtn.href = link;
+                } else {
+                    uploadError.classList.remove('hidden');
+                    errorMsg.innerText = data.error || "Upload failed.";
+                }
+            } catch (e) {
+                uploadError.classList.remove('hidden');
+                errorMsg.innerText = "Invalid server response.";
+            }
+        });
+
+        xhr.addEventListener('error', () => {
+            if (pollInterval) {
+                clearInterval(pollInterval);
+                pollInterval = null;
+            }
+            uploadSpinner.classList.add('hidden');
+            uploadError.classList.remove('hidden');
+            errorMsg.innerText = "Network Error";
+        });
+
+        xhr.addEventListener('abort', () => {
+            if (pollInterval) {
+                clearInterval(pollInterval);
+                pollInterval = null;
+            }
+            uploadSpinner.classList.add('hidden');
+            uploadError.classList.remove('hidden');
+            errorMsg.innerText = "Upload aborted.";
+        });
+
+        xhr.open('POST', `/upload?task_id=${taskId}`);
+        xhr.setRequestHeader('X-CSRFToken', document.querySelector('meta[name="csrf-token"]').getAttribute('content'));
+        xhr.send(formData);
+    }
+
+    // Copy Link Helper
+    function copyLink() {
+        const linkInput = document.getElementById('result-link');
+        linkInput.select();
+        navigator.clipboard.writeText(linkInput.value);
+    }
+
+    // Close Status Overlay
+    function closeStatus() {
+        statusOverlay.classList.add('hidden');
+        document.getElementById('global-file-input').value = "";
+        location.reload();
+    }
+
+    // Geo-Location Pricing
+    fetch('https://ipapi.co/json/')
+        .then(response => response.json())
+        .then(data => {
+            const priceEl = document.getElementById('premium-price');
+            const subtextEl = document.getElementById('premium-subtext');
+
+            if (data.country_code === 'IN') {
+                priceEl.innerText = '₹99';
+                subtextEl.innerText = '/ first month';
+                // Add a small note about renewal? The design is tight, maybe just toggle the value
+            } else {
+                priceEl.innerText = '$1.49';
+                subtextEl.innerText = '/ first month';
+            }
+        })
+        .catch(err => console.log('Geo-pricing failed, using default'));
+</script>
+{% endblock %}

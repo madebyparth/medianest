@@ -1,0 +1,742 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="relative min-h-screen">
+
+    <!-- Hidden File Input for Manual Trigger -->
+    <input type="file" id="global-file-input" class="hidden" onchange="handleFileUpload(this.files)" {% if
+        user.plan=="premium" %}multiple{% endif %}>
+
+    <!-- Drag Overlay (Hidden by default) -->
+    <div id="drag-overlay"
+        class="fixed inset-0 z-[100] bg-indigo-600/90 backdrop-blur-sm hidden flex items-center justify-center transition-all duration-300">
+        <div class="text-center animate-bounce">
+            <svg class="mx-auto h-24 w-24 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+            <h2 class="mt-4 text-4xl font-bold text-white">Drop to Upload</h2>
+        </div>
+    </div>
+
+    <!-- Upload Status/Result Overlay -->
+    <div id="status-overlay"
+        class="fixed inset-0 z-[101] bg-slate-900/90 backdrop-blur-md hidden flex items-center justify-center">
+        <div
+            class="bg-slate-800 p-8 rounded-2xl shadow-2xl max-w-md w-full border border-slate-700 text-center relative">
+            <button onclick="closeStatus()" class="absolute top-4 right-4 text-slate-400 hover:text-white">
+                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+
+            <div id="upload-spinner">
+                <!-- Upload Icon -->
+                <div class="mx-auto flex items-center justify-center h-14 w-14 rounded-full bg-indigo-500/10 border border-indigo-500/20 mb-4">
+                    <svg class="h-7 w-7 text-indigo-400 animate-bounce" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                    </svg>
+                </div>
+
+                <h3 class="text-lg font-bold text-white" id="upload-title">Uploading...</h3>
+                <p class="text-xs text-slate-400 mt-1 truncate max-w-xs mx-auto font-mono" id="upload-filename"></p>
+
+                <!-- Progress Bar -->
+                <div class="mt-5 mb-3">
+                    <div class="flex justify-between items-center mb-1.5">
+                        <span class="text-xs font-medium text-slate-400" id="upload-percent">0%</span>
+                        <span class="text-xs text-slate-500" id="upload-batch-info"></span>
+                    </div>
+                    <div class="w-full bg-slate-700/50 rounded-full h-3 overflow-hidden">
+                        <div id="upload-progress-bar" class="h-3 rounded-full bg-gradient-to-r from-indigo-600 via-indigo-500 to-purple-500 transition-all duration-200 ease-out relative" style="width: 0%">
+                            <div class="absolute inset-0 bg-white/10 animate-pulse rounded-full"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stats Row -->
+                <div class="flex justify-between items-center text-xs mt-3">
+                    <div class="flex items-center gap-1.5 text-slate-400">
+                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                        </svg>
+                        <span id="upload-speed">Calculating...</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-slate-400">
+                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span id="upload-eta">Estimating...</span>
+                    </div>
+                </div>
+
+                <!-- Transferred -->
+                <p class="text-[11px] text-slate-500 mt-2 font-mono" id="upload-transferred"></p>
+            </div>
+
+            <div id="upload-success" class="hidden">
+                <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-green-100 mb-4">
+                    <svg class="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                </div>
+                <h3 class="text-xl font-bold text-white">Upload Complete!</h3>
+                <div class="mt-6 flex items-center justify-between bg-slate-900 p-3 rounded-lg border border-slate-700">
+                    <input type="text" id="result-link" readonly
+                        class="bg-transparent text-indigo-400 text-sm w-full outline-none font-mono">
+                    <button onclick="copyLink()" class="ml-2 text-slate-400 hover:text-white" title="Copy">
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="mt-6 flex space-x-3">
+                    <a id="view-btn" href="#" target="_blank"
+                        class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg transition-colors">
+                        View File
+                    </a>
+                    <button onclick="closeStatus()"
+                        class="flex-1 bg-slate-700 hover:bg-slate-600 text-white font-bold py-2 px-4 rounded-lg transition-colors">
+                        Close
+                    </button>
+                </div>
+            </div>
+
+            <div id="upload-error" class="hidden">
+                <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100 mb-4">
+                    <svg class="h-6 w-6 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </div>
+                <h3 class="text-xl font-bold text-white">Upload Failed</h3>
+                <p id="error-msg" class="mt-2 text-slate-400 text-sm">Something went wrong.</p>
+                <button onclick="closeStatus()"
+                    class="mt-6 w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-2 px-4 rounded-lg transition-colors">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <!-- Stats / Header -->
+        <div class="md:flex md:items-center md:justify-between mb-8">
+            <div class="flex-1 min-w-0">
+                <h2 class="text-2xl font-bold leading-7 text-white sm:text-3xl sm:truncate">
+                    Dashboard
+                </h2>
+                <p class="mt-1 text-sm text-slate-400">
+                    Plan: <span class="capitalize text-indigo-400 font-bold">{{ user.plan.replace('_', ' ') }}</span>
+                    {% if user.plan == 'premium' and user.premium_until %}
+                    <span class="text-xs text-slate-500 ml-2">(Expires: {{ user.premium_until.strftime('%b %d, %Y') }})</span>
+                    {% endif %}
+                </p>
+            </div>
+            <div class="mt-4 flex md:mt-0 md:ml-4">
+                <button onclick="document.getElementById('global-file-input').click()" type="button"
+                    class="ml-3 inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 shadow-lg shadow-indigo-500/30">
+                    Upload File
+                </button>
+            </div>
+        </div>
+
+        <!-- Usage Bar -->
+        <div class="bg-slate-800 rounded-xl p-6 mb-8 border border-slate-700">
+            <div class="flex justify-between text-sm font-medium text-slate-400 mb-2">
+                <span>Storage Usage</span>
+                <span>{{ format_size(used_storage) }} / {{ format_size(total_storage) }}</span>
+            </div>
+            <div class="w-full bg-slate-700 rounded-full h-2.5">
+                <div class="bg-indigo-600 h-2.5 rounded-full transition-all duration-500" style="width: {{ storage_percentage }}%"></div>
+            </div>
+            <div class="mt-2 text-center">
+                <span class="text-xs font-mono text-indigo-400">{{ "%.5f"|format(storage_percentage) }}%</span>
+            </div>
+        </div>
+
+        <!-- File Manager -->
+        <div class="glass rounded-xl overflow-hidden border border-slate-700">
+            <div class="px-6 py-4 border-b border-slate-700 bg-slate-800/50">
+                <h3 class="text-lg font-medium text-white">My Files</h3>
+            </div>
+
+            {% if files %}
+            <ul role="list" class="divide-y divide-slate-700">
+                {% for file in files %}
+                <li class="px-6 py-4 hover:bg-slate-800/50 transition-colors group">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center min-w-0">
+                            <div class="flex-shrink-0">
+                                {% set mime = file.mime_type|default('') %}
+                                {% if mime.startswith('image/') %}
+                                <!-- Image Thumbnail -->
+                                <div class="h-12 w-12 rounded-lg overflow-hidden border border-slate-600 bg-slate-700 shadow-md">
+                                    <img src="/proxy/{{ file._id }}" alt="{{ file.filename }}"
+                                        class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-110"
+                                        loading="lazy" onerror="this.parentElement.innerHTML='<span class=\'h-12 w-12 flex items-center justify-center text-slate-400\'><svg class=\'h-6 w-6\' fill=\'none\' viewBox=\'0 0 24 24\' stroke=\'currentColor\'><path stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'2\' d=\'M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z\'/></svg></span>'">
+                                </div>
+                                {% elif mime.startswith('video/') %}
+                                <!-- Video Icon -->
+                                <span class="h-12 w-12 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
+                                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                    </svg>
+                                </span>
+                                {% elif mime.startswith('audio/') %}
+                                <!-- Audio Icon -->
+                                <span class="h-12 w-12 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+                                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+                                    </svg>
+                                </span>
+                                {% else %}
+                                <!-- Generic File Icon -->
+                                <span class="h-12 w-12 rounded-lg bg-slate-700 border border-slate-600 flex items-center justify-center text-slate-400">
+                                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                    </svg>
+                                </span>
+                                {% endif %}
+                            </div>
+                            <div class="ml-4 truncate">
+                                <a href="/view/{{ file._id }}" target="_blank"
+                                    class="text-sm font-medium text-white truncate hover:text-indigo-400 hover:underline transition-colors">{{ file.filename }}</a>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <p class="text-xs text-slate-500">{{ format_size(file.size) }} • {{ file.upload_date.strftime('%Y-%m-%d') }}</p>
+                                    {% if mime.startswith('video/') %}
+                                    <span class="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/20 file-meta-badge" data-file-id="{{ file._id }}" data-type="video">
+                                        <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" /></svg>
+                                        <span class="meta-value">Loading...</span>
+                                    </span>
+                                    {% elif mime.startswith('audio/') %}
+                                    <span class="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 file-meta-badge" data-file-id="{{ file._id }}" data-type="audio">
+                                        <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                        <span class="meta-value">Loading...</span>
+                                    </span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-4">
+                            <a href="/view/{{ file._id }}" target="_blank"
+                                class="text-indigo-400 hover:text-indigo-300 text-sm font-medium">Download</a>
+                            <button onclick="deleteFile('{{ file._id }}')"
+                                class="text-red-400 hover:text-red-300 text-sm font-medium">Delete</button>
+                        </div>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <div class="text-center py-12">
+                <svg class="mx-auto h-12 w-12 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                </svg>
+                <h3 class="mt-2 text-sm font-medium text-white">No files</h3>
+                <p class="mt-1 text-sm text-slate-500">Get started by creating a new project.</p>
+                <div class="mt-6">
+                    <button onclick="document.getElementById('global-file-input').click()" type="button"
+                        class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                        <svg class="-ml-1 mr-2 h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"
+                            fill="currentColor" aria-hidden="true">
+                            <path fill-rule="evenodd"
+                                d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
+                                clip-rule="evenodd" />
+                        </svg>
+                        Upload File
+                    </button>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Pagination Controls -->
+    {% if total_pages > 1 %}
+    <div class="mt-6 flex items-center justify-between">
+        <div class="flex-1 flex justify-between sm:hidden">
+            {% if current_page > 1 %}
+            <a href="{{ url_for('files.dashboard', page=current_page-1) }}"
+                class="relative inline-flex items-center px-4 py-2 border border-slate-700 text-sm font-medium rounded-md text-slate-300 bg-slate-800 hover:bg-slate-700">
+                Previous
+            </a>
+            {% else %}
+            <span
+                class="relative inline-flex items-center px-4 py-2 border border-slate-700 text-sm font-medium rounded-md text-slate-500 bg-slate-800 cursor-not-allowed">
+                Previous
+            </span>
+            {% endif %}
+
+            {% if current_page < total_pages %} <a href="{{ url_for('files.dashboard', page=current_page+1) }}"
+                class="ml-3 relative inline-flex items-center px-4 py-2 border border-slate-700 text-sm font-medium rounded-md text-slate-300 bg-slate-800 hover:bg-slate-700">
+                Next
+                </a>
+                {% else %}
+                <span
+                    class="ml-3 relative inline-flex items-center px-4 py-2 border border-slate-700 text-sm font-medium rounded-md text-slate-500 bg-slate-800 cursor-not-allowed">
+                    Next
+                </span>
+                {% endif %}
+        </div>
+
+        <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+            <div>
+                <p class="text-sm text-slate-400">
+                    Showing page <span class="font-medium text-white">{{ current_page }}</span> of <span
+                        class="font-medium text-white">{{ total_pages }}</span>
+                </p>
+            </div>
+            <div>
+                <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                    {% if current_page > 1 %}
+                    <a href="{{ url_for('files.dashboard', page=current_page-1) }}"
+                        class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-slate-700 bg-slate-800 text-sm font-medium text-slate-400 hover:bg-slate-700">
+                        <span class="sr-only">Previous</span>
+                        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"
+                            aria-hidden="true">
+                            <path fill-rule="evenodd"
+                                d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z"
+                                clip-rule="evenodd" />
+                        </svg>
+                    </a>
+                    {% else %}
+                    <span
+                        class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-slate-700 bg-slate-800 text-sm font-medium text-slate-600 cursor-not-allowed">
+                        <span class="sr-only">Previous</span>
+                        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"
+                            aria-hidden="true">
+                            <path fill-rule="evenodd"
+                                d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z"
+                                clip-rule="evenodd" />
+                        </svg>
+                    </span>
+                    {% endif %}
+
+                    <!-- Page Numbers Logic (Simplified: Show all or range?) -->
+                    <!-- For simplicity, just showing Previous < Page X > Next for now, or maybe simplified numbers -->
+                    <!-- Let's just do Previous/Next arrows for compact design, with page indicator on left -->
+
+                    {% if current_page < total_pages %} <a href="{{ url_for('files.dashboard', page=current_page+1) }}"
+                        class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-slate-700 bg-slate-800 text-sm font-medium text-slate-400 hover:bg-slate-700">
+                        <span class="sr-only">Next</span>
+                        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"
+                            aria-hidden="true">
+                            <path fill-rule="evenodd"
+                                d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
+                                clip-rule="evenodd" />
+                        </svg>
+                        </a>
+                        {% else %}
+                        <span
+                            class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-slate-700 bg-slate-800 text-sm font-medium text-slate-600 cursor-not-allowed">
+                            <span class="sr-only">Next</span>
+                            <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"
+                                fill="currentColor" aria-hidden="true">
+                                <path fill-rule="evenodd"
+                                    d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
+                                    clip-rule="evenodd" />
+                            </svg>
+                        </span>
+                        {% endif %}
+                </nav>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+</div>
+
+<script>
+    // Global Variables - Reusing IDs from the overlaid HTML
+    const dragOverlay = document.getElementById('drag-overlay');
+    const statusOverlay = document.getElementById('status-overlay');
+    const uploadSpinner = document.getElementById('upload-spinner');
+    const uploadSuccess = document.getElementById('upload-success');
+    const uploadError = document.getElementById('upload-error');
+    const resultLink = document.getElementById('result-link');
+    const viewBtn = document.getElementById('view-btn');
+    const errorMsg = document.getElementById('error-msg');
+
+    // Drag & Drop Handling
+    let dragCounter = 0;
+
+    document.body.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        dragCounter++;
+        dragOverlay.classList.remove('hidden');
+    });
+
+    document.body.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        dragCounter--;
+        if (dragCounter === 0) {
+            dragOverlay.classList.add('hidden');
+        }
+    });
+
+    document.body.addEventListener('dragover', (e) => {
+        e.preventDefault(); // Necessary to allow dropping
+    });
+
+    document.body.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragCounter = 0; // Reset
+        dragOverlay.classList.add('hidden');
+
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            handleFileUpload(e.dataTransfer.files);
+        }
+    });
+
+    // Allowed Extensions (Must match app.py)
+    const ALLOWED_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'mp4', 'webm', 'mov', 'avi', 'mkv', 'mp3', 'wav', 'ogg', 'm4a'];
+
+    // File Input Handling (Manual Trigger)
+    async function handleFileUpload(fileList) {
+        if (fileList.length === 0) return;
+
+        // Filter Files
+        let files = [];
+        let skippedCount = 0;
+        for (let i = 0; i < fileList.length; i++) {
+            const parts = fileList[i].name.split('.');
+            const ext = parts.length > 1 ? parts.pop().toLowerCase() : '';
+            if (ALLOWED_EXTENSIONS.includes(ext)) {
+                files.push(fileList[i]);
+            } else {
+                skippedCount++;
+            }
+        }
+
+        if (files.length === 0) {
+            alert(`No valid files selected. ${skippedCount} items skipped.\nAllowed: Images, Audio, Video.`);
+            return;
+        }
+
+        // Progress UI Elements
+        const progressBar = document.getElementById('upload-progress-bar');
+        const percentText = document.getElementById('upload-percent');
+        const speedText = document.getElementById('upload-speed');
+        const etaText = document.getElementById('upload-eta');
+        const filenameText = document.getElementById('upload-filename');
+        const titleText = document.getElementById('upload-title');
+        const batchInfo = document.getElementById('upload-batch-info');
+        const transferredText = document.getElementById('upload-transferred');
+
+        // Reset UI
+        statusOverlay.classList.remove('hidden');
+        uploadSpinner.classList.remove('hidden');
+        uploadSuccess.classList.add('hidden');
+        uploadError.classList.add('hidden');
+        progressBar.style.width = '0%';
+        percentText.textContent = '0%';
+        speedText.textContent = 'Calculating...';
+        etaText.textContent = 'Estimating...';
+        transferredText.textContent = '';
+
+        let successCount = 0;
+        let failCount = 0;
+
+        for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            titleText.textContent = 'Uploading....';
+            filenameText.textContent = file.name;
+            batchInfo.textContent = files.length > 1 ? `File ${i + 1} of ${files.length}` : '';
+
+            // Reset per-file progress
+            progressBar.style.width = '0%';
+            percentText.textContent = '0%';
+            speedText.textContent = 'Calculating...';
+            etaText.textContent = 'Estimating...';
+            transferredText.textContent = `0 B / ${formatBytes(file.size)}`;
+
+            try {
+                const data = await uploadSingleFile(file, (progress) => {
+                    const pct = Math.round(progress.percent);
+                    progressBar.style.width = pct + '%';
+                    percentText.textContent = progress.progressText;
+                    speedText.textContent = progress.speed;
+                    etaText.textContent = progress.eta;
+                    if (progress.stage === 'server') {
+                        titleText.textContent = 'Uploading....';
+                        transferredText.textContent = `${formatBytes(progress.loaded)} / ${formatBytes(progress.total)}`;
+                    } else if (progress.stage === 'telegram') {
+                        titleText.textContent = 'Saving to secure cloud....';
+                        transferredText.textContent = progress.transferred;
+                    } else {
+                        transferredText.textContent = progress.transferred || '';
+                    }
+                });
+                if (data.success) {
+                    successCount++;
+                    const link = window.location.origin + '/view/' + data.file_id;
+                    resultLink.value = link;
+                    viewBtn.href = link;
+                    viewBtn.innerText = "View File";
+                } else {
+                    failCount++;
+                    console.error("Upload failed for " + file.name + ": " + data.error);
+                }
+            } catch (err) {
+                failCount++;
+                console.error(err);
+            }
+        }
+
+        uploadSpinner.classList.add('hidden');
+
+        if (successCount > 0) {
+            uploadSuccess.classList.remove('hidden');
+            let msg = `Batch Complete (${successCount} uploaded)`;
+            if (skippedCount > 0) msg += `, ${skippedCount} skipped`;
+            if (failCount > 0) msg += `, ${failCount} failed`;
+
+            if (files.length > 1 || skippedCount > 0) {
+                document.querySelector('#upload-success h3').innerText = msg;
+                resultLink.value = "Check Dashboard for all files";
+                viewBtn.innerText = "Refresh Dashboard";
+                viewBtn.onclick = function (e) { e.preventDefault(); location.reload(); };
+            } else {
+                document.querySelector('#upload-success h3').innerText = `Upload Complete!`;
+            }
+        } else {
+            uploadError.classList.remove('hidden');
+            let errorText = `Failed to upload ${failCount} files.`;
+            if (skippedCount > 0) errorText += ` (${skippedCount} skipped type)`;
+            errorMsg.innerText = errorText;
+        }
+    }
+
+    // Format bytes to human-readable
+    function formatBytes(bytes) {
+        if (bytes === 0) return '0 B';
+        const units = ['B', 'KB', 'MB', 'GB'];
+        const k = 1024;
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return (bytes / Math.pow(k, i)).toFixed(i > 0 ? 2 : 0) + ' ' + units[i];
+    }
+
+    // Format seconds to human-readable ETA
+    function formatETA(seconds) {
+        if (!isFinite(seconds) || seconds < 0) return 'Calculating...';
+        if (seconds < 1) return '< 1s';
+        if (seconds < 60) return Math.ceil(seconds) + 's';
+        const mins = Math.floor(seconds / 60);
+        const secs = Math.ceil(seconds % 60);
+        if (mins < 60) return `${mins}m ${secs}s`;
+        const hrs = Math.floor(mins / 60);
+        return `${hrs}h ${mins % 60}m`;
+    }
+
+    function uploadSingleFile(file, onProgress) {
+        return new Promise((resolve, reject) => {
+            const formData = new FormData();
+            formData.append('file', file);
+
+            const taskId = 'task_' + Math.random().toString(36).substring(2, 15) + Date.now().toString(36);
+            const xhr = new XMLHttpRequest();
+            const startTime = Date.now();
+            let lastLoaded = 0;
+            let lastTime = startTime;
+            let smoothSpeed = 0;
+            let pollInterval = null;
+
+            xhr.upload.addEventListener('progress', (e) => {
+                if (!e.lengthComputable) return;
+
+                const now = Date.now();
+                const elapsed = (now - startTime) / 1000;
+                const intervalTime = (now - lastTime) / 1000;
+                const percent = Math.round((e.loaded / e.total) * 50);
+
+                if (intervalTime > 0.2) {
+                    const intervalBytes = e.loaded - lastLoaded;
+                    const instantSpeed = intervalBytes / intervalTime;
+                    smoothSpeed = smoothSpeed === 0 ? instantSpeed : smoothSpeed * 0.7 + instantSpeed * 0.3;
+                    lastLoaded = e.loaded;
+                    lastTime = now;
+                }
+
+                const avgSpeed = elapsed > 0 ? e.loaded / elapsed : 0;
+                const remaining = e.total - e.loaded;
+                const eta = avgSpeed > 0 ? remaining / avgSpeed : Infinity;
+
+                const displaySpeed = smoothSpeed || avgSpeed;
+                let speedStr;
+                if (displaySpeed >= 1024 * 1024) {
+                    speedStr = (displaySpeed / (1024 * 1024)).toFixed(1) + ' MB/s';
+                } else if (displaySpeed >= 1024) {
+                    speedStr = (displaySpeed / 1024).toFixed(0) + ' KB/s';
+                } else {
+                    speedStr = Math.round(displaySpeed) + ' B/s';
+                }
+
+                onProgress({
+                    stage: 'server',
+                    percent: percent,
+                    progressText: `${percent}%`,
+                    loaded: e.loaded,
+                    total: e.total,
+                    speed: speedStr,
+                    eta: 'ETA: ' + formatETA(eta)
+                });
+
+                if (e.loaded === e.total && !pollInterval) {
+                    let pollCount = 0;
+                    // Start polling Telegram upload progress
+                    pollInterval = setInterval(async () => {
+                        pollCount++;
+                        if (pollCount > 300) { // 2 minutes timeout (300 * 400ms = 120s)
+                            clearInterval(pollInterval);
+                            pollInterval = null;
+                            onProgress({ percent: 100, progressText: 'Error', speed: 'Timeout', eta: 'Stuck' });
+                            return;
+                        }
+                        try {
+                            const res = await fetch(`/upload-status/${taskId}`);
+                            const statusData = await res.json();
+                            if (statusData.status === 'uploading_to_telegram') {
+                                const tgPercent = statusData.percent || 0;
+                                const overallPercent = 50 + Math.round(tgPercent / 2);
+
+                                onProgress({
+                                    stage: 'telegram',
+                                    percent: overallPercent,
+                                    progressText: `${overallPercent}%`,
+                                    speed: statusData.speed,
+                                    eta: statusData.eta,
+                                    transferred: statusData.transferred + (statusData.part_info ? ' • ' + statusData.part_info : '')
+                                });
+                            } else if (statusData.status === 'completed' || statusData.status === 'failed') {
+                                clearInterval(pollInterval);
+                                pollInterval = null;
+                            }
+                        } catch (err) {
+                            console.error("Error polling status:", err);
+                        }
+                    }, 400);
+                }
+            });
+
+            xhr.addEventListener('load', () => {
+                if (pollInterval) {
+                    clearInterval(pollInterval);
+                    pollInterval = null;
+                }
+                // Show 100% completion briefly
+                onProgress({ percent: 100, progressText: '100%', speed: 'Done', eta: 'Complete' });
+                try {
+                    const data = JSON.parse(xhr.responseText);
+                    resolve(data);
+                } catch (e) {
+                    reject(new Error('Invalid response'));
+                }
+            });
+
+            xhr.addEventListener('error', () => {
+                if (pollInterval) {
+                    clearInterval(pollInterval);
+                    pollInterval = null;
+                }
+                reject(new Error('Upload failed'));
+            });
+
+            xhr.addEventListener('abort', () => {
+                if (pollInterval) {
+                    clearInterval(pollInterval);
+                    pollInterval = null;
+                }
+                reject(new Error('Upload aborted'));
+            });
+
+            xhr.open('POST', `/upload?task_id=${taskId}`);
+            xhr.setRequestHeader('X-CSRFToken', document.querySelector('meta[name="csrf-token"]').getAttribute('content'));
+            xhr.send(formData);
+        });
+    }
+
+    // Copy Link Helper
+    function copyLink() {
+        const linkInput = document.getElementById('result-link');
+        linkInput.select();
+        navigator.clipboard.writeText(linkInput.value);
+    }
+
+    // Close Status Overlay
+    function closeStatus() {
+        statusOverlay.classList.add('hidden');
+        document.getElementById('global-file-input').value = "";
+        location.reload(); // Reload to see new file in list
+    }
+
+    function deleteFile(fileId) {
+        if (!confirm('Are you sure you want to delete this file?')) return;
+
+        fetch(`/delete/${fileId}`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            }
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert(data.error);
+                }
+            });
+    }
+
+    // Load media metadata (resolution for video, duration for audio)
+    document.addEventListener('DOMContentLoaded', function() {
+        const badges = document.querySelectorAll('.file-meta-badge');
+        badges.forEach(badge => {
+            const fileId = badge.dataset.fileId;
+            const type = badge.dataset.type;
+            const metaSpan = badge.querySelector('.meta-value');
+            const proxyUrl = `/proxy/${fileId}`;
+
+            if (type === 'video') {
+                const video = document.createElement('video');
+                video.preload = 'metadata';
+                video.muted = true;
+                video.onloadedmetadata = function() {
+                    metaSpan.textContent = `${video.videoWidth}×${video.videoHeight}`;
+                    video.remove();
+                };
+                video.onerror = function() {
+                    metaSpan.textContent = 'N/A';
+                    video.remove();
+                };
+                video.src = proxyUrl;
+            } else if (type === 'audio') {
+                const audio = document.createElement('audio');
+                audio.preload = 'metadata';
+                audio.onloadedmetadata = function() {
+                    const secs = Math.floor(audio.duration);
+                    const mins = Math.floor(secs / 60);
+                    const hrs = Math.floor(mins / 60);
+                    const remainMins = mins % 60;
+                    const remainSecs = secs % 60;
+                    if (hrs > 0) {
+                        metaSpan.textContent = `${hrs}:${String(remainMins).padStart(2,'0')}:${String(remainSecs).padStart(2,'0')}`;
+                    } else {
+                        metaSpan.textContent = `${remainMins}:${String(remainSecs).padStart(2,'0')}`;
+                    }
+                    audio.remove();
+                };
+                audio.onerror = function() {
+                    metaSpan.textContent = 'N/A';
+                    audio.remove();
+                };
+                audio.src = proxyUrl;
+            }
+        });
+    });
+</script>
+{% endblock %}
