@@ -25,13 +25,13 @@ On download, MediaNest acts as the abstraction layer again: it finds the correct
                   ┌─────────────────────┐
                   │        Flask        │
                   │ Routes + File Layer │
-                  └──────┬────────┬─────┘
-                         │        │
-                metadata│        │files
-                         ▼        ▼
-                  ┌──────────┐  ┌─────────────────┐
-                  │ MongoDB  │  │ Telegram Bot API│
-                  └──────────┘  └─────────────────┘
+                  └─────┬──────────┬─────┘
+                        │          │
+                metadata│          │files
+                        ▼          ▼
+                ┌──────────┐  ┌─────────────────┐
+                │ MongoDB  │  │ Telegram Bot API│
+                └──────────┘  └─────────────────┘
 ```
 
 The goal is not to claim Telegram is better than S3, R2, or GCS. It isn't. MediaNest explores what happens when a messaging platform is treated as a storage primitive and a conventional file-service interface is built around it.
@@ -74,30 +74,44 @@ The goal is not to claim Telegram is better than S3, R2, or GCS. It isn't. Media
 
 ## Screenshots
 
-| Landing | Login | Pricing |
-| :---: | :---: | :---: |
-| ![Landing](assets/screenshots/landing.png) | ![Login](assets/screenshots/login.png) | ![Pricing](assets/screenshots/billing.png) |
+### MediaNest
+
+![MediaNest Landing Page](assets/screenshots/landing.png)
+
+<details>
+<summary><strong>View more screenshots</strong></summary>
+
+### Authentication
+
+![MediaNest Login](assets/screenshots/login.png)
+
+### Premium Plans
+
+![MediaNest Pricing](assets/screenshots/billing.png)
+
+</details>
 
 > **Tip for contributors:** dashboard, active-upload, file-view, and developer API screenshots would make useful additions to this section.
 
 ## Under the hood
 
-### Upload pipeline
+### Upload Pipeline
 
 ```mermaid
-flowchart LR
-    A[Client] --> B[Flask Route]
-    B --> C[Validate File]
-    C --> D[Check Limits]
-    D --> E[File Service]
-    E --> F{Larger than 19 MB?}
-    F -- No --> G[Upload]
-    F -- Yes --> H[Split into Chunks]
-    H --> I[Parallel Workers]
-    I --> G
-    G --> J[Telegram Bot API]
-    J --> K[Collect file_id and message_id]
-    K --> L[(MongoDB)]
+flowchart TD
+    A[Client Upload] --> B[Validate File]
+    B --> C[Check User Limits]
+    C --> D{File over 19 MB?}
+
+    D -->|No| E[Upload Directly]
+    D -->|Yes| F[Split into 19 MB Chunks]
+
+    F --> G[Parallel Upload Workers]
+    G --> H[Telegram Bot API]
+    E --> H
+
+    H --> I[Collect Telegram File IDs]
+    I --> J[(Store Metadata in MongoDB)]
 ```
 
 The web interface and REST API share the same core upload logic. Before storage, MediaNest:
@@ -304,8 +318,6 @@ Then open:
 ```text
 http://127.0.0.1:5000
 ```
-
-> Never commit your real `.env` file. MediaNest includes `.env.example` so configuration can be documented without exposing credentials.
 
 ## Security model
 
