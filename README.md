@@ -126,24 +126,16 @@ The web interface and REST API share the same core upload logic. Before storage,
 
 For chunked uploads, progress from concurrent workers is aggregated so the frontend can display overall percentage, speed, ETA, transferred bytes, and part information.
 
-### Streaming pipeline
+### Streaming Pipeline
 
 ```mermaid
-sequenceDiagram
-    participant C as Client
-    participant F as Flask Proxy
-    participant M as MongoDB
-    participant T as Telegram
-
-    C->>F: GET /proxy/:file_id + Range
-    F->>M: Load file metadata + parts
-    M-->>F: telegram_parts
-    F->>F: Map byte offset to chunk
-    F->>T: Resolve Telegram file URL
-    T-->>F: File URL
-    F->>T: Range request for chunk
-    T-->>F: Stream bytes
-    F-->>C: 206 Partial Content
+flowchart LR
+    A[Client] -->|Request file or byte range| B[MediaNest]
+    B -->|Find file parts| C[(MongoDB)]
+    C --> B
+    B -->|Fetch required chunk| D[Telegram]
+    D -->|Stream bytes| B
+    B -->|HTTP 206 Partial Content| A
 ```
 
 A request does not require MediaNest to reconstruct the complete original file first. The proxy identifies the part containing the requested starting byte and streams that part using an HTTP `206 Partial Content` response. This is what allows compatible browsers and media players to seek through hosted content.
