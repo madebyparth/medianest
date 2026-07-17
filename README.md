@@ -76,11 +76,6 @@ The goal is not to claim Telegram is better than S3, R2, or GCS. It isn't. Media
 
 ### MediaNest
 
-![MediaNest Landing Page](assets/screenshots/landing.png)
-
-<details>
-<summary><strong>View more screenshots</strong></summary>
-
 ### Authentication
 
 ![MediaNest Login](assets/screenshots/login.png)
