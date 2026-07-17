@@ -1,95 +1,99 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+<div class="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 relative overflow-hidden">
 
-    <!-- Background Decoration -->
-    <div class="absolute inset-0 overflow-hidden pointer-events-none">
-        <div class="absolute -top-40 -right-40 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl animate-pulse"></div>
-        <div class="absolute -bottom-40 -left-40 w-80 h-80 bg-purple-500/10 rounded-full blur-3xl animate-pulse" style="animation-delay: 1s;"></div>
+    <!-- Glowing ambient background items -->
+    <div class="absolute inset-0 pointer-events-none select-none">
+        <div class="absolute top-1/4 left-1/4 w-96 h-96 bg-cyber-blue/5 rounded-full blur-3xl animate-pulse"></div>
+        <div class="absolute bottom-1/4 right-1/4 w-96 h-96 bg-cyber-cyan/5 rounded-full blur-3xl animate-pulse" style="animation-delay: 1.5s"></div>
     </div>
 
     <div class="max-w-md w-full relative">
-        <!-- Card -->
-        <div class="glass p-8 sm:p-10 rounded-2xl border border-slate-700/50 shadow-2xl shadow-indigo-500/5 backdrop-blur-xl">
-
-            <!-- Logo / Branding -->
+        
+        <!-- Registration Card -->
+        <div class="glass-panel p-8 sm:p-10 rounded-3xl border border-white/5 shadow-2xl relative">
+            
             <div class="text-center mb-8">
-                <div class="inline-flex items-center justify-center h-16 w-16 rounded-2xl bg-indigo-600/10 border border-indigo-500/20 mb-4">
-                    <svg class="h-8 w-8 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <div class="inline-flex items-center justify-center h-16 w-16 rounded-2xl bg-cyber-cyan/10 border border-cyber-cyan/30 mb-4 select-none">
+                    <svg class="h-8 w-8 text-cyber-cyan animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
                     </svg>
                 </div>
-                <h2 class="text-2xl sm:text-3xl font-bold text-white">
-                    Create Account
-                </h2>
-                <p class="mt-2 text-sm text-slate-400">
-                    Join MediaNest for premium media hosting
-                </p>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-white">Create Account</h2>
+                <p class="mt-1.5 text-xs text-slate-400 font-light">Sign up to start uploading files.</p>
+                {% if error %}
+                <div class="mt-3.5 flex items-center justify-center gap-2 text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl py-2 px-3">
+                    <span>⚠️ {{ error }}</span>
+                </div>
+                {% endif %}
             </div>
 
+            <!-- Form -->
             <form class="space-y-5" action="/login" method="POST">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                <!-- Name Field -->
-                <div class="relative group">
-                    <label for="name" class="block text-xs font-medium text-slate-400 mb-1.5 ml-1">Full Name</label>
+                
+                <!-- Name -->
+                <div class="space-y-1.5 group">
+                    <label for="name" class="block text-[10px] font-mono text-slate-400 uppercase tracking-wider ml-1">Full Name</label>
                     <div class="relative">
-                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                            <svg class="h-4 w-4 text-slate-500 group-focus-within:text-indigo-400 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                             </svg>
                         </div>
                         <input id="name" name="name" type="text" required autocomplete="name"
-                            class="block w-full pl-10 pr-4 py-3 bg-slate-800/50 border border-slate-600/50 text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500/50 transition-all duration-200 placeholder-slate-500 text-sm"
-                            placeholder="Enter your name">
+                            class="block w-full pl-10 pr-4 py-3 bg-cyber-dark/60 border border-white/5 text-white rounded-xl focus:outline-none focus:border-cyber-cyan/40 transition-colors placeholder-slate-600 text-xs font-mono"
+                            placeholder="e.g. John Doe">
                     </div>
                 </div>
 
-                <!-- Phone Field -->
-                <div class="relative group">
-                    <label for="phone" class="block text-xs font-medium text-slate-400 mb-1.5 ml-1">Phone Number</label>
+                <!-- Phone -->
+                <div class="space-y-1.5 group">
+                    <label for="phone" class="block text-[10px] font-mono text-slate-400 uppercase tracking-wider ml-1">Phone Number</label>
                     <div class="flex gap-2">
-                        <!-- Country Code Selector -->
+                        <!-- Selector -->
                         <div class="relative" id="cc-wrapper">
                             <button type="button" id="cc-btn"
-                                class="flex items-center gap-1.5 h-full px-3 py-3 bg-slate-800/50 border border-slate-600/50 text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500/50 transition-all duration-200 text-sm font-medium min-w-[80px] justify-center hover:bg-slate-700/50"
+                                class="flex items-center gap-1.5 h-full px-3 py-3 bg-cyber-dark/60 border border-white/5 text-white rounded-xl focus:outline-none hover:border-white/10 transition-colors text-xs font-mono font-bold min-w-[90px] justify-center"
                                 onclick="toggleCountryDropdown()">
-                                <span id="cc-flag" class="text-base">🌐</span>
-                                <span id="cc-code" class="text-indigo-400">+91</span>
-                                <svg class="h-3 w-3 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <span id="cc-flag">🌐</span>
+                                <span id="cc-code" class="text-cyber-cyan">+91</span>
+                                <svg class="h-3 w-3 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                                 </svg>
                             </button>
                             <!-- Dropdown -->
-                            <div id="cc-dropdown" class="hidden absolute z-50 mt-1 w-64 max-h-60 overflow-y-auto bg-slate-800 border border-slate-600/50 rounded-xl shadow-2xl shadow-black/50 left-0">
-                                <div class="sticky top-0 bg-slate-800 p-2 border-b border-slate-700/50">
-                                    <input type="text" id="cc-search" placeholder="Search country..."
-                                        class="w-full px-3 py-2 bg-slate-700/50 border border-slate-600/50 text-white rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500/40 placeholder-slate-500"
+                            <div id="cc-dropdown" class="hidden absolute z-50 mt-1 w-64 max-h-60 overflow-y-auto bg-cyber-card border border-white/10 rounded-xl shadow-2xl left-0">
+                                <div class="sticky top-0 bg-cyber-card p-2 border-b border-white/5">
+                                    <input type="text" id="cc-search" placeholder="Filter country..."
+                                        class="w-full px-3 py-2 bg-cyber-dark/40 border border-white/5 text-white rounded-lg text-[10px] font-mono focus:outline-none focus:border-cyber-cyan/30 placeholder-slate-600"
                                         oninput="filterCountries(this.value)">
                                 </div>
                                 <div id="cc-list" class="py-1"></div>
                             </div>
                         </div>
                         <input type="hidden" name="country" id="country-input" value="+91">
-                        <!-- Phone Input -->
+                        
+                        <!-- Input -->
                         <input id="phone" name="phone" type="tel" required autocomplete="tel"
-                            class="flex-1 block w-full px-4 py-3 bg-slate-800/50 border border-slate-600/50 text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500/50 transition-all duration-200 placeholder-slate-500 text-sm"
+                            class="flex-1 block w-full px-4 py-3 bg-cyber-dark/60 border border-white/5 text-white rounded-xl focus:outline-none focus:border-cyber-cyan/40 transition-colors placeholder-slate-600 text-xs font-mono"
                             placeholder="Phone Number">
                     </div>
                 </div>
 
-                <!-- Password Field -->
-                <div class="relative group">
-                    <label for="password" class="block text-xs font-medium text-slate-400 mb-1.5 ml-1">Password</label>
+                <!-- Password -->
+                <div class="space-y-1.5 group">
+                    <label for="password" class="block text-[10px] font-mono text-slate-400 uppercase tracking-wider ml-1">Password</label>
                     <div class="relative">
-                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                            <svg class="h-4 w-4 text-slate-500 group-focus-within:text-indigo-400 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                             </svg>
                         </div>
                         <input id="password" name="password" type="password" required
-                            class="block w-full pl-10 pr-12 py-3 bg-slate-800/50 border border-slate-600/50 text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500/50 transition-all duration-200 placeholder-slate-500 text-sm"
+                            class="block w-full pl-10 pr-12 py-3 bg-cyber-dark/60 border border-white/5 text-white rounded-xl focus:outline-none focus:border-cyber-cyan/40 transition-colors placeholder-slate-600 text-xs font-mono"
                             placeholder="Create a password">
                         <button type="button" onclick="togglePassword()" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-slate-300 transition-colors">
                             <svg id="eye-icon" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -103,62 +107,39 @@
                     </div>
                 </div>
 
-                <!-- Submit Button -->
+                <!-- Submit -->
                 <button type="submit"
-                    class="w-full flex justify-center items-center gap-2 py-3 px-4 border border-transparent text-sm font-semibold rounded-xl text-white bg-indigo-600 hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-slate-900 focus:ring-indigo-500 shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0">
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-                    </svg>
-                    Send OTP & Register
+                    class="w-full py-3 px-4 border border-transparent text-xs font-mono font-bold uppercase tracking-wider rounded-xl text-cyber-dark bg-cyber-cyan hover:bg-cyber-teal focus:outline-none shadow-lg shadow-cyber-cyan/15 transition-all hover:scale-[1.02]">
+                    Send OTP
                 </button>
             </form>
 
-            <!-- Divider -->
             <div class="relative mt-6 mb-4">
                 <div class="absolute inset-0 flex items-center">
-                    <div class="w-full border-t border-slate-700/50"></div>
+                    <div class="w-full border-t border-white/5"></div>
                 </div>
-                <div class="relative flex justify-center text-xs">
-                    <span class="px-3 bg-slate-900/80 text-slate-500">Already have an account?</span>
+                <div class="relative flex justify-center text-[10px] font-mono">
+                    <span class="px-3 bg-cyber-dark text-slate-500 font-bold">ALREADY HAVE AN ACCOUNT?</span>
                 </div>
             </div>
 
             <!-- Login Link -->
             <a href="/login-existing"
-                class="w-full flex justify-center items-center gap-2 py-2.5 px-4 border border-slate-600/50 text-sm font-medium rounded-xl text-slate-300 hover:text-white hover:border-slate-500 bg-slate-800/30 hover:bg-slate-800/60 transition-all duration-200">
-                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
-                </svg>
-                Login to existing account
+                class="w-full flex justify-center items-center gap-2 py-2.5 px-4 border border-white/5 text-xs font-mono font-bold rounded-xl text-slate-300 hover:text-white bg-white/5 hover:bg-white/10 transition-all text-center">
+                Log In
             </a>
         </div>
 
-        <!-- Trust Badges -->
-        <div class="mt-6 flex items-center justify-center gap-6 text-xs text-slate-500">
-            <div class="flex items-center gap-1.5">
-                <svg class="h-3.5 w-3.5 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                </svg>
-                <span>Secure</span>
-            </div>
-            <div class="flex items-center gap-1.5">
-                <svg class="h-3.5 w-3.5 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                </svg>
-                <span>Fast CDN</span>
-            </div>
-            <div class="flex items-center gap-1.5">
-                <svg class="h-3.5 w-3.5 text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
-                </svg>
-                <span>2TB Storage</span>
-            </div>
+        <!-- Badges -->
+        <div class="mt-6 flex items-center justify-center gap-6 text-[10px] font-mono text-slate-500">
+            <span class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-cyber-teal"></span>Telegram Bot Backend</span>
+            <span class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-cyber-cyan"></span>OTP Verification</span>
+            <span class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-cyber-blue"></span>Parallel Uploads</span>
         </div>
     </div>
 </div>
 
 <script>
-    // Password visibility toggle
     function togglePassword() {
         const pwInput = document.getElementById('password');
         const eyeIcon = document.getElementById('eye-icon');
@@ -174,7 +155,6 @@
         }
     }
 
-    // Country Code Data
     const COUNTRIES = [
         { name: "United States", code: "+1", flag: "🇺🇸", iso: "US" },
         { name: "United Kingdom", code: "+44", flag: "🇬🇧", iso: "GB" },
@@ -236,10 +216,10 @@
             : COUNTRIES;
 
         list.innerHTML = filtered.map(c =>
-            `<button type="button" class="w-full px-3 py-2 text-left flex items-center gap-2.5 hover:bg-slate-700/50 transition-colors text-sm" onclick="selectCountry('${c.flag}','${c.code}')">
-                <span class="text-base">${c.flag}</span>
-                <span class="text-white flex-1">${c.name}</span>
-                <span class="text-slate-400 text-xs font-mono">${c.code}</span>
+            `<button type="button" class="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-white/5 transition-colors text-xs font-mono" onclick="selectCountry('${c.flag}','${c.code}')">
+                <span>${c.flag}</span>
+                <span class="text-white flex-1 truncate">${c.name}</span>
+                <span class="text-cyber-cyan text-[10px] font-bold">${c.code}</span>
             </button>`
         ).join('');
     }
@@ -263,22 +243,17 @@
         }
     }
 
-    function filterCountries(val) {
-        renderCountryList(val);
-    }
-
-    // Close dropdown on outside click
+    // Closed dropdown on outside click
     document.addEventListener('click', (e) => {
         const wrapper = document.getElementById('cc-wrapper');
-        if (!wrapper.contains(e.target)) {
+        if (wrapper && !wrapper.contains(e.target)) {
             document.getElementById('cc-dropdown').classList.add('hidden');
         }
     });
 
-    // Init list
     renderCountryList();
 
-    // Auto-detect country via IP, then set the matching entry
+    // Auto-detect location country code
     fetch('https://ipapi.co/json/')
         .then(r => r.json())
         .then(data => {
@@ -293,8 +268,6 @@
                 }
             }
         })
-        .catch(() => {
-            // Default stays as +91 India
-        });
+        .catch(() => {});
 </script>
 {% endblock %}

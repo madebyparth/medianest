@@ -1,52 +1,68 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-    <div class="text-center">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 relative">
+    
+    <div class="text-center space-y-3 mb-12">
+        <span class="text-xs font-mono text-amber-500 uppercase tracking-widest font-bold">Subscription Upgrade</span>
         <h2 class="text-3xl font-extrabold text-white sm:text-4xl">Upgrade to Premium</h2>
-        <p class="mt-4 text-xl text-slate-400">Unlock the full potential of MediaNest</p>
+        <p class="text-slate-400 text-sm font-light max-w-md mx-auto">Unlock larger file sizes, unlimited storage, and developer API access.</p>
     </div>
 
-    <div
-        class="mt-16 max-w-lg mx-auto rounded-2xl glass p-8 border-t-2 border-amber-500 shadow-2xl shadow-amber-900/20">
-        <div class="flex justify-between items-center">
-            <h3 class="text-2xl font-semibold text-amber-500">Premium Plan</h3>
-            <span class="px-3 py-1 rounded-full text-xs font-bold uppercase bg-amber-500/20 text-amber-500">Best
-                Value</span>
-        </div>
-        <div class="text-center mb-8">
-            <p>
-                <!-- Default to server-side render, JS will override -->
-                {% if user.country and user.country.startswith('+91') %}
-                <span id="billing-price" class="text-5xl font-extrabold text-white">₹99</span>
-                <span id="billing-subtext-strike" class="text-xl font-medium text-slate-400 line-through">₹499</span>
-                <span class="text-base font-medium text-amber-500 block mt-2">First Month Offer</span>
-                <span id="billing-subtext" class="text-sm text-slate-500 mt-2 block">Then ₹299/month (Manual
-                    Renewal)</span>
-                {% else %}
-                <span id="billing-price" class="text-5xl font-extrabold text-white">$1.49</span>
-                <span id="billing-subtext-strike" class="text-xl font-medium text-slate-400 line-through">$4.99</span>
-                <span class="text-base font-medium text-amber-500 block mt-2">First Month Offer</span>
-                <span id="billing-subtext" class="text-sm text-slate-500 mt-2 block">Then $3.99/month</span>
-                {% endif %}
-            </p>
+    <!-- Premium Card Container -->
+    <div class="mt-8 max-w-lg mx-auto rounded-3xl tactical-card p-8 border-t-2 border-amber-500 shadow-2xl relative bg-cyber-card/45">
+        
+        <!-- Header Tag -->
+        <div class="absolute top-0 right-0 -mt-3.5 mr-8 bg-amber-500 text-cyber-dark text-[9px] font-mono font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-lg">
+            Best Value
         </div>
 
-        <ul class="mt-8 space-y-4">
-            {% for feature in ["Unlimited Storage", "Unlimited Uploads", "Batch Uploads", "2GB Max File Size", "Analytics
-            Dashboard",
-            "Priority Support"] %}
-            <li class="flex items-center text-slate-300">
-                <svg class="h-5 w-5 text-amber-500 mr-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+        <div class="flex justify-between items-center mb-6">
+            <h3 class="text-xl font-bold text-amber-500">Premium</h3>
+            <span class="text-[9px] font-mono text-slate-500 bg-white/5 border border-white/5 px-2 py-0.5 rounded font-bold">PREMIUM</span>
+        </div>
+
+        <div class="text-center bg-cyber-dark/40 border border-white/5 rounded-2xl py-6 px-4 mb-8">
+            <div class="space-y-1">
+                {% if user.country and user.country.startswith('+91') %}
+                <p>
+                    <span id="billing-price" class="text-5xl font-extrabold text-white">₹99</span>
+                    <span id="billing-subtext-strike" class="text-lg font-medium text-slate-500 line-through ml-2">₹499</span>
+                </p>
+                <span class="text-[10px] font-mono text-amber-500 block uppercase font-bold tracking-wider mt-1.5">First Month Intro Offer</span>
+                <span id="billing-subtext" class="text-[10px] font-mono text-slate-500 block mt-1">Then ₹299/month (Manual Renewal)</span>
+                {% else %}
+                <p>
+                    <span id="billing-price" class="text-5xl font-extrabold text-white">$1.49</span>
+                    <span id="billing-subtext-strike" class="text-lg font-medium text-slate-500 line-through ml-2">$4.99</span>
+                </p>
+                <span class="text-[10px] font-mono text-amber-500 block uppercase font-bold tracking-wider mt-1.5">First Month Intro Offer</span>
+                <span id="billing-subtext" class="text-[10px] font-mono text-slate-500 block mt-1">Then $3.99/month</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Details List -->
+        <ul class="space-y-4">
+            {% for feature in [
+                "Unlimited Storage",
+                "Unlimited Parallel Uploads",
+                "Batch Uploads",
+                "2GB Single File Limit",
+                "Unlimited API Requests",
+                "Priority Email Support"
+            ] %}
+            <li class="flex items-center text-xs font-mono text-slate-300 gap-3">
+                <svg class="h-4 w-4 text-amber-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
                 </svg>
                 {{ feature }}
             </li>
             {% endfor %}
         </ul>
 
-        <button id="rzp-button1"
-            class="mt-8 w-full bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-bold py-4 px-6 rounded-xl shadow-lg transform transition hover:scale-105">
+        <!-- Checkout Action -->
+        <button id="rzp-button1" class="mt-8 w-full bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-cyber-dark font-extrabold py-4 px-6 rounded-xl shadow-lg transition-all hover:scale-[1.02] text-xs uppercase tracking-wider">
             Upgrade Now
         </button>
     </div>
@@ -54,9 +70,9 @@
 
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>
-    let clientCountryCode = "{{ 'IN' if user.country and user.country.startswith('+91') else 'US' }}"; // Default from server
+    let clientCountryCode = "{{ 'IN' if user.country and user.country.startswith('+91') else 'US' }}";
 
-    // Client-side IP detection to override
+    // Dynamic country select checks
     fetch('https://ipapi.co/json/')
         .then(response => response.json())
         .then(data => {
@@ -65,7 +81,7 @@
                 updatePricingUI(clientCountryCode);
             }
         })
-        .catch(err => console.log('IP Detect failed, keeping default'));
+        .catch(() => console.log('Location checkout pricing fallbacks active.'));
 
     function updatePricingUI(code) {
         const priceEl = document.getElementById('billing-price');
@@ -87,11 +103,11 @@
         e.preventDefault();
         const btn = this;
         const originalText = btn.innerText;
-        btn.innerText = "Processing...";
+        btn.innerText = "PROCESSING ORDER...";
         btn.disabled = true;
 
         try {
-            // 1. Create Order (Send detected country)
+            // 1. Create order
             const response = await fetch('/api/create-order', {
                 method: 'POST',
                 headers: {
@@ -109,17 +125,17 @@
                 return;
             }
 
-            // 2. Open Razorpay
+            // 2. Open Razorpay Frame
             var options = {
                 "key": "{{ key }}",
                 "amount": order.amount,
                 "currency": order.currency,
                 "name": "MediaNest",
-                "description": "Premium Subscription",
+                "description": "Premium Subscription Upgrade",
                 "order_id": order.id,
                 "handler": function (response) {
-                    // 3. Verify Payment
-                    btn.innerText = "Verifying...";
+                    // 3. Verify Payment Signature
+                    btn.innerText = "VERIFYING PAYMENT...";
                     fetch('/api/verify-payment', {
                         method: 'POST',
                         headers: {
@@ -129,10 +145,10 @@
                         body: JSON.stringify(response)
                     }).then(r => r.json()).then(data => {
                         if (data.success) {
-                            alert("Upgrade Successful! Welcome to Premium.");
+                            alert("Upgrade successful. You are now on the Premium plan.");
                             window.location.href = "/dashboard";
                         } else {
-                            alert("Verification Failed");
+                            alert("Payment verification failed.");
                             btn.innerText = originalText;
                             btn.disabled = false;
                         }
@@ -155,7 +171,7 @@
 
         } catch (err) {
             console.error(err);
-            alert("Payment initialization failed");
+            alert("Payment gateway connection failed.");
             btn.innerText = originalText;
             btn.disabled = false;
         }

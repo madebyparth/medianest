@@ -1,0 +1,852 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="relative overflow-hidden min-h-screen px-4 sm:px-6">
+
+    <!-- Hidden File Input for Manual Trigger -->
+    <input type="file" id="global-file-input" class="hidden" onchange="handleFileUpload(this.files)">
+
+    <!-- Drag Overlay -->
+    <div id="drag-overlay" class="fixed inset-0 z-[100] bg-cyber-dark/90 backdrop-blur-md hidden flex items-center justify-center transition-all duration-300">
+        <div class="text-center p-8 border-2 border-dashed border-cyber-cyan rounded-3xl max-w-sm mx-4 bg-cyber-card/80">
+            <svg class="mx-auto h-16 w-16 text-cyber-cyan animate-bounce" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+            <h2 class="mt-4 text-2xl font-extrabold text-white tracking-tight">Drop Files to Upload</h2>
+            <p class="text-slate-400 text-xs mt-2 font-mono">Preparing parallel upload...</p>
+        </div>
+    </div>
+
+    <!-- Upload Status/Result Overlay (HUD Terminal popup) -->
+    <div id="status-overlay" class="fixed inset-0 z-[101] bg-cyber-dark/85 backdrop-blur-md hidden flex items-center justify-center p-4">
+        <div class="w-full max-w-lg glass-panel hud-border p-6 rounded-2xl shadow-2xl relative overflow-hidden animate-scale-up" id="status-card">
+            <!-- Close Button -->
+            <button onclick="closeStatus()" class="absolute top-4 right-4 text-slate-400 hover:text-white transition-colors" title="Close Overlay">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+
+            <!-- Spinner / Active Upload UI -->
+            <div id="upload-spinner" class="space-y-6">
+                <div class="flex items-center gap-3">
+                    <div class="relative w-10 h-10 flex items-center justify-center rounded-xl bg-cyber-cyan/10 border border-cyber-cyan/30 text-cyber-cyan">
+                        <svg class="h-5 w-5 animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-md font-bold text-white tracking-wide" id="upload-title">Uploading...</h3>
+                        <p class="text-[10px] text-slate-500 font-mono mt-0.5 truncate max-w-[280px]" id="upload-filename"></p>
+                    </div>
+                </div>
+
+                <!-- Chunk Matrix Visualizer -->
+                <div class="bg-cyber-dark/50 border border-white/5 rounded-xl p-4">
+                    <div class="flex justify-between items-center text-[10px] text-slate-500 font-mono mb-2.5">
+                        <span>Upload Progress by Chunk</span>
+                        <span id="chunk-matrix-ratio">0 / 0 Parts</span>
+                    </div>
+                    <div id="chunk-grid" class="flex flex-wrap gap-2.5 max-h-36 overflow-y-auto py-1">
+                        <!-- Chunks generated dynamically by JS -->
+                    </div>
+                </div>
+
+                <!-- Detailed Progress Numbers -->
+                <div class="space-y-2">
+                    <div class="flex justify-between text-xs font-mono">
+                        <span class="text-cyber-cyan" id="upload-percent">0%</span>
+                        <span class="text-slate-400" id="upload-transferred">0 B / 0 B</span>
+                    </div>
+                    <div class="w-full bg-white/5 rounded-full h-1.5 overflow-hidden">
+                        <div id="upload-progress-bar" class="h-full bg-gradient-to-r from-cyber-blue via-cyber-cyan to-cyber-teal transition-all duration-300 relative" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Stats Footer -->
+                <div class="flex justify-between items-center text-[11px] font-mono border-t border-white/5 pt-3">
+                    <div class="flex items-center gap-1.5 text-slate-400">
+                        <svg class="h-3.5 w-3.5 text-cyber-cyan animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                        </svg>
+                        <span id="upload-speed">Calculating...</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-slate-400">
+                        <svg class="h-3.5 w-3.5 text-cyber-cyan" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span id="upload-eta">Estimating...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upload Success Panel -->
+            <div id="upload-success" class="hidden text-center space-y-6 py-4">
+                <div class="mx-auto flex items-center justify-center h-16 w-16 rounded-2xl bg-cyber-teal/10 border border-cyber-teal/30 mb-2">
+                    <svg class="h-8 w-8 text-cyber-teal" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-white tracking-tight">Upload Complete</h3>
+                    <p class="text-xs text-slate-400 mt-1 font-mono">Chunks successfully uploaded to Telegram storage backend.</p>
+                </div>
+
+                <div class="bg-cyber-dark/60 rounded-xl p-3 border border-white/5 flex items-center justify-between gap-3 max-w-md mx-auto">
+                    <input type="text" id="result-link" readonly class="bg-transparent text-cyber-cyan text-xs w-full outline-none font-mono tracking-tight select-all">
+                    <button onclick="copyLink()" class="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-white/5 transition-all" title="Copy Link" id="copy-btn">
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="flex gap-3 max-w-xs mx-auto">
+                    <a id="view-btn" href="#" target="_blank" class="flex-1 bg-cyber-cyan hover:bg-cyber-teal text-cyber-dark text-xs font-bold py-3 rounded-xl transition-all shadow-lg shadow-cyber-cyan/15 text-center flex items-center justify-center">
+                        View File
+                    </a>
+                    <button onclick="closeStatus()" class="flex-1 bg-white/5 hover:bg-white/10 text-white text-xs font-semibold py-3 rounded-xl border border-white/5 transition-colors">
+                        Dismiss
+                    </button>
+                </div>
+            </div>
+
+            <!-- Upload Error Panel -->
+            <div id="upload-error" class="hidden text-center space-y-6 py-4">
+                <div class="mx-auto flex items-center justify-center h-16 w-16 rounded-2xl bg-red-500/10 border border-red-500/30 mb-2">
+                    <svg class="h-8 w-8 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-white tracking-tight">Upload Failed</h3>
+                    <p id="error-msg" class="text-xs text-red-400 mt-2 font-mono">Something went wrong.</p>
+                </div>
+                <button onclick="closeStatus()" class="bg-white/5 hover:bg-white/10 text-white text-xs font-semibold py-3 px-6 rounded-xl border border-white/5 transition-colors">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hero: Unified Terminal Workspace -->
+    <div class="max-w-7xl mx-auto pt-8 pb-16">
+        <div class="glass-panel border border-white/5 rounded-2xl overflow-hidden shadow-2xl relative bg-cyber-card/45">
+            <!-- Terminal Title Bar -->
+            <div class="bg-white/[0.02] border-b border-white/5 px-4 py-3 flex items-center justify-between">
+                <div class="flex items-center gap-1.5 select-none">
+                    <span class="w-3 h-3 rounded-full bg-red-500/20 border border-red-500/40"></span>
+                    <span class="w-3 h-3 rounded-full bg-yellow-500/20 border border-yellow-500/40"></span>
+                    <span class="w-3 h-3 rounded-full bg-green-500/20 border border-green-500/40"></span>
+                </div>
+                <span class="text-[10px] font-mono text-slate-500 select-none">medianest://dashboard-hero-node</span>
+                <span class="px-2 py-0.5 rounded bg-cyber-cyan/5 border border-cyber-cyan/15 text-cyber-cyan font-mono text-[9px] select-none">v2.0_STABLE</span>
+            </div>
+            
+            <!-- Workspace Layout -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-white/5 min-h-[460px]">
+                
+                <!-- Panel 1: Terminal Console & Description (col-span-5) -->
+                <div class="lg:col-span-5 p-6 flex flex-col justify-between space-y-6">
+                    <div class="space-y-4">
+                        <div class="flex items-center gap-2 text-xs font-mono text-slate-500 select-none">
+                            <span>$ cat about_project.md</span>
+                        </div>
+                        <p class="text-xs text-slate-300 font-mono leading-relaxed">
+                            MediaNest is an experimental file hosting project that uses Telegram as its storage backend. 
+                            Large files are split into 19MB chunks, uploaded in parallel, and reconstructed when downloaded.
+                        </p>
+                    </div>
+                    
+                    <!-- Connection log simulation -->
+                    <div class="bg-cyber-dark/45 border border-white/5 rounded-xl p-4 space-y-2 font-mono text-[10px] text-slate-400 select-none">
+                        <div class="flex items-center gap-2">
+                            <span class="text-cyber-teal">✓</span>
+                            <span>Connected to Telegram storage nodes</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-cyber-teal">✓</span>
+                            <span>MongoDB mapping database active</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-cyber-cyan">⚡</span>
+                            <span>Parallel API chunker online</span>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center gap-3">
+                        <a href="#features" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-white/5 hover:border-cyber-cyan/20 text-xs font-mono text-slate-300 hover:text-white bg-white/5 hover:bg-white/10 transition-all">
+                            How It Works
+                        </a>
+                        {% if not user %}
+                        <a href="/login" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-cyber-cyan hover:bg-cyber-teal text-xs font-mono text-cyber-dark font-bold transition-all shadow-md">
+                            Get Started
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Panel 2: Interactive Target Zone (col-span-4) -->
+                <div onclick="document.getElementById('global-file-input').click()" 
+                     class="lg:col-span-4 p-8 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-cyber-cyan/[0.02] transition-colors relative group select-none overflow-hidden shimmer-line min-h-[300px]">
+                    <!-- Target Crosshair Lines -->
+                    <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 border-t border-white/[0.03] pointer-events-none"></div>
+                    <div class="absolute inset-y-0 left-1/2 -translate-x-1/2 border-l border-white/[0.03] pointer-events-none"></div>
+                    
+                    <div class="relative z-10 space-y-4">
+                        <div class="w-16 h-16 mx-auto flex items-center justify-center rounded-full border border-white/10 bg-white/5 group-hover:border-cyber-cyan/40 group-hover:bg-cyber-cyan/5 transition-all duration-300">
+                            <svg class="h-8 w-8 text-slate-400 group-hover:text-cyber-cyan transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                            </svg>
+                        </div>
+                        <div class="space-y-1">
+                            <span class="block text-xs font-mono font-bold text-white uppercase tracking-wider group-hover:text-cyber-cyan transition-colors">Select or Drop File</span>
+                            <span class="block text-[10px] font-mono text-slate-500">Images, Videos, and Audio</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Coordinate HUD readouts -->
+                    <div class="absolute bottom-3 left-3 text-[9px] font-mono text-slate-600">
+                        LATENCY: 0.00ms
+                    </div>
+                    <div class="absolute bottom-3 right-3 text-[9px] font-mono text-slate-600">
+                        BUFFER_READY
+                    </div>
+                </div>
+
+                <!-- Panel 3: Technical Metrics & Quick Start (col-span-3) -->
+                <div class="lg:col-span-3 p-6 flex flex-col justify-between space-y-6">
+                    <div class="space-y-4">
+                        <span class="text-[10px] font-mono text-slate-500 font-bold uppercase tracking-wider block">Specs</span>
+                        
+                        <div class="space-y-2 text-[10px] font-mono text-slate-400">
+                            <div class="flex justify-between border-b border-white/5 pb-1">
+                                <span>CHUNK LIMIT</span>
+                                <span class="text-white">19 MB</span>
+                            </div>
+                            <div class="flex justify-between border-b border-white/5 pb-1">
+                                <span>STORAGE TYPE</span>
+                                <span class="text-white">Telegram</span>
+                            </div>
+                            <div class="flex justify-between border-b border-white/5 pb-1">
+                                <span>INDEX FILE</span>
+                                <span class="text-white">MongoDB</span>
+                            </div>
+                            <div class="flex justify-between pb-1">
+                                <span>STREAM PROTO</span>
+                                <span class="text-white">HTTP Range</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-2">
+                        <span class="text-[10px] font-mono text-slate-500 font-bold uppercase tracking-wider block">API Integration</span>
+                        <div class="bg-cyber-dark/60 rounded-xl p-3 border border-white/5 font-mono text-[9px] text-slate-400 space-y-1 relative">
+                            <div class="text-slate-500"># upload files via curl</div>
+                            <div class="truncate text-cyber-cyan">curl -X POST /api/v1/upload \</div>
+                            <div class="truncate text-cyber-cyan">  -H "x-api-key: ..." \</div>
+                            <div class="truncate text-cyber-cyan">  -F "file=@media.png"</div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Parallel Assembly Concept Flow (SVG Animation) -->
+    <div class="py-16 border-t border-white/5 relative bg-cyber-dark/20">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="text-center max-w-xl mx-auto mb-12">
+                <span class="text-xs font-mono text-cyber-cyan font-bold tracking-wider">DATA WORKFLOW</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">How It Works</h2>
+                <p class="text-slate-400 text-xs mt-2 font-light">Files are split into chunks, uploaded to Telegram in parallel, and assembled on download.</p>
+            </div>
+
+            <!-- SVG Visual Flow -->
+            <div class="glass-panel border border-white/5 rounded-2xl p-6 md:p-10 max-w-4xl mx-auto flex flex-col md:flex-row items-center justify-between gap-8 select-none">
+                <!-- Source -->
+                <div class="flex flex-col items-center text-center">
+                    <div class="w-16 h-16 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-white mb-3 shadow-lg font-mono text-xs font-bold relative overflow-hidden group">
+                        <span class="relative z-10">MEDIA</span>
+                        <div class="absolute inset-0 bg-gradient-to-tr from-cyber-cyan/10 to-transparent"></div>
+                    </div>
+                    <span class="text-xs font-mono font-bold text-white">Source File</span>
+                    <span class="text-[10px] text-slate-500 font-mono mt-0.5">e.g. 100MB Video</span>
+                </div>
+
+                <!-- Router -->
+                <div class="flex-1 w-full max-w-md py-4 md:py-0">
+                    <svg viewBox="0 0 320 80" class="w-full h-16 text-cyber-cyan">
+                        <!-- Paths -->
+                        <path d="M 10 40 L 310 40" stroke="rgba(255,255,255,0.05)" stroke-width="2" />
+                        <path d="M 10 40 Q 80 10 150 10 T 310 10" stroke="rgba(255,255,255,0.05)" stroke-width="1.5" fill="none" />
+                        <path d="M 10 40 Q 80 70 150 70 T 310 70" stroke="rgba(255,255,255,0.05)" stroke-width="1.5" fill="none" />
+
+                        <!-- Active pulse lines -->
+                        <path d="M 10 40 Q 80 10 150 10 T 310 10" stroke="url(#cyan-grad)" stroke-width="2" fill="none" stroke-dasharray="30 200" stroke-dashoffset="0">
+                            <animate attributeName="stroke-dashoffset" values="230;0" dur="2s" repeatCount="indefinite" />
+                        </path>
+                        <path d="M 10 40 L 310 40" stroke="url(#cyan-grad)" stroke-width="2" stroke-dasharray="40 200" stroke-dashoffset="0">
+                            <animate attributeName="stroke-dashoffset" values="240;0" dur="1.7s" repeatCount="indefinite" />
+                        </path>
+                        <path d="M 10 40 Q 80 70 150 70 T 310 70" stroke="url(#cyan-grad)" stroke-width="2" fill="none" stroke-dasharray="35 200" stroke-dashoffset="0">
+                            <animate attributeName="stroke-dashoffset" values="235;0" dur="2.3s" repeatCount="indefinite" />
+                        </path>
+
+                        <!-- Gradients -->
+                        <defs>
+                            <linearGradient id="cyan-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="rgba(0, 245, 255, 0)" />
+                                <stop offset="50%" stop-color="#00f5ff" />
+                                <stop offset="100%" stop-color="rgba(0, 245, 255, 0)" />
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+
+                <!-- Chunks -->
+                <div class="flex flex-col items-center text-center">
+                    <div class="grid grid-cols-2 gap-1.5 p-2 bg-cyber-dark/50 border border-white/5 rounded-xl mb-3">
+                        <span class="w-5 h-5 rounded bg-cyber-cyan/10 border border-cyber-cyan animate-pulse"></span>
+                        <span class="w-5 h-5 rounded bg-cyber-cyan/20 border border-cyber-blue"></span>
+                        <span class="w-5 h-5 rounded bg-cyber-cyan/15 border border-cyber-cyan/30"></span>
+                        <span class="w-5 h-5 rounded bg-cyber-cyan/30 border border-cyber-teal"></span>
+                    </div>
+                    <span class="text-xs font-mono font-bold text-white">File Chunks</span>
+                    <span class="text-[10px] text-slate-500 font-mono mt-0.5">19MB Parallel Uploads</span>
+                </div>
+
+                <!-- Router 2 -->
+                <div class="flex-1 w-full max-w-md py-4 md:py-0">
+                    <svg viewBox="0 0 320 80" class="w-full h-16 text-cyber-teal">
+                        <path d="M 10 40 L 310 40" stroke="rgba(255,255,255,0.05)" stroke-width="2" />
+                        <path d="M 10 40 Q 80 10 150 10 T 310 10" stroke="rgba(255,255,255,0.05)" stroke-width="1.5" fill="none" />
+                        <path d="M 10 40 Q 80 70 150 70 T 310 70" stroke="rgba(255,255,255,0.05)" stroke-width="1.5" fill="none" />
+
+                        <path d="M 10 40 Q 80 10 150 10 T 310 10" stroke="url(#teal-grad)" stroke-width="2" fill="none" stroke-dasharray="30 200" stroke-dashoffset="0">
+                            <animate attributeName="stroke-dashoffset" values="230;0" dur="1.8s" repeatCount="indefinite" />
+                        </path>
+                        <path d="M 10 40 L 310 40" stroke="url(#teal-grad)" stroke-width="2" stroke-dasharray="40 200" stroke-dashoffset="0">
+                            <animate attributeName="stroke-dashoffset" values="240;0" dur="2.1s" repeatCount="indefinite" />
+                        </path>
+                        <path d="M 10 40 Q 80 70 150 70 T 310 70" stroke="url(#teal-grad)" stroke-width="2" fill="none" stroke-dasharray="35 200" stroke-dashoffset="0">
+                            <animate attributeName="stroke-dashoffset" values="235;0" dur="1.9s" repeatCount="indefinite" />
+                        </path>
+
+                        <defs>
+                            <linearGradient id="teal-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="rgba(0, 255, 163, 0)" />
+                                <stop offset="50%" stop-color="#00ffa3" />
+                                <stop offset="100%" stop-color="rgba(0, 255, 163, 0)" />
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+
+                <!-- Destination Telegram Storage -->
+                <div class="flex flex-col items-center text-center">
+                    <div class="w-16 h-16 rounded-xl bg-cyber-blue/10 border border-cyber-blue/30 flex items-center justify-center text-white mb-3 shadow-lg relative overflow-hidden group">
+                        <svg class="h-8 w-8 text-cyber-cyan animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+                        </svg>
+                    </div>
+                    <span class="text-xs font-mono font-bold text-white">Telegram Storage</span>
+                    <span class="text-[10px] text-slate-500 font-mono mt-0.5">Telegram Storage Backend</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Features Section -->
+    <div id="features" class="py-24 max-w-7xl mx-auto">
+        <div class="text-center max-w-lg mx-auto mb-16">
+            <span class="text-xs font-mono text-cyber-cyan font-bold tracking-wider">PROJECT MODULES</span>
+            <h2 class="text-3xl font-extrabold text-white mt-1">Features</h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <!-- Feature 1 -->
+            <div class="tactical-card rounded-2xl p-6 space-y-6">
+                <div class="w-12 h-12 flex items-center justify-center rounded-xl bg-cyber-cyan/10 border border-cyber-cyan/20 text-cyber-cyan">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                    </svg>
+                </div>
+                <div class="space-y-2">
+                    <h3 class="text-lg font-bold text-white">Parallel Chunking</h3>
+                    <p class="text-slate-400 text-xs leading-relaxed font-light">
+                        Files larger than 19MB are split into multiple chunks and uploaded in parallel to Telegram.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Feature 2 -->
+            <div class="tactical-card rounded-2xl p-6 space-y-6">
+                <div class="w-12 h-12 flex items-center justify-center rounded-xl bg-cyber-teal/10 border border-cyber-teal/20 text-cyber-teal">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                </div>
+                <div class="space-y-2">
+                    <h3 class="text-lg font-bold text-white">Metadata Management</h3>
+                    <p class="text-slate-400 text-xs leading-relaxed font-light">
+                        File mappings, sizes, and upload dates are securely cataloged and stored in a MongoDB database.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Feature 3 -->
+            <div class="tactical-card rounded-2xl p-6 space-y-6">
+                <div class="w-12 h-12 flex items-center justify-center rounded-xl bg-cyber-purple/10 border border-cyber-purple/20 text-cyber-purple">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                </div>
+                <div class="space-y-2">
+                    <h3 class="text-lg font-bold text-white">Media Streaming</h3>
+                    <p class="text-slate-400 text-xs leading-relaxed font-light">
+                        Streams audio and video directly through proxy endpoints, supporting HTTP range requests for scrubbing and seeking.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pricing Section -->
+    <div id="pricing" class="py-24 max-w-7xl mx-auto">
+        <div class="text-center max-w-lg mx-auto mb-16">
+            <span class="text-xs font-mono text-cyber-cyan font-bold tracking-wider">PRICING</span>
+            <h2 class="text-3xl font-extrabold text-white mt-1">Plans</h2>
+            <p class="text-slate-400 text-xs mt-2">Choose the plan that fits your storage needs.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
+            
+            <!-- Plan 1: Guest -->
+            <div class="tactical-card rounded-3xl p-8 flex flex-col justify-between border-t-2 border-slate-700">
+                <div class="space-y-6">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-lg font-bold text-white">Guest</h3>
+                        <span class="text-[10px] font-mono text-slate-500 bg-white/5 border border-white/5 px-2 py-0.5 rounded font-bold">GUEST</span>
+                    </div>
+                    <p class="text-3xl font-extrabold text-white">Free</p>
+                    <hr class="border-white/5">
+                    <ul class="space-y-3.5 text-xs font-light text-slate-400">
+                        <li class="flex items-center gap-2.5">
+                            <span class="text-cyber-cyan font-bold">✓</span> 5MB Max File Size
+                        </li>
+                        <li class="flex items-center gap-2.5">
+                            <span class="text-cyber-cyan font-bold">✓</span> 50 Daily Uploads
+                        </li>
+                        <li class="flex items-center gap-2.5">
+                            <span class="text-cyber-cyan font-bold">✓</span> 24h File Expiry
+                        </li>
+                        <li class="flex items-center gap-2.5 text-slate-600 line-through">
+                            <span>✗</span> File Management
+                        </li>
+                    </ul>
+                </div>
+                <button onclick="document.getElementById('global-file-input').click()" class="mt-8 w-full bg-white/5 hover:bg-white/10 text-white font-bold py-3.5 rounded-xl border border-white/5 transition-all text-xs uppercase tracking-wider">
+                    Upload Now
+                </button>
+            </div>
+
+            <!-- Plan 2: Member -->
+            <div class="tactical-card rounded-3xl p-8 flex flex-col justify-between border-t-2 border-cyber-cyan relative bg-cyber-card/40">
+                <div class="absolute top-0 right-0 -mt-3.5 mr-6 bg-cyber-cyan text-cyber-dark text-[9px] font-mono font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-lg">Popular</div>
+                <div class="space-y-6">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-lg font-bold text-white">Member</h3>
+                        <span class="text-[10px] font-mono text-cyber-cyan bg-cyber-cyan/5 border border-cyber-cyan/10 px-2 py-0.5 rounded font-bold">MEMBER</span>
+                    </div>
+                    <p class="text-3xl font-extrabold text-white">Free <span class="text-xs text-slate-500 font-mono">/ registered</span></p>
+                    <hr class="border-white/5">
+                    <ul class="space-y-3.5 text-xs font-light text-slate-400">
+                        <li class="flex items-center gap-2.5">
+                            <span class="text-cyber-cyan font-bold">✓</span> 50MB Max File Size
+                        </li>
+                        <li class="flex items-center gap-2.5">
+                            <span class="text-cyber-cyan font-bold">✓</span> 200MB Total Storage
+                        </li>
+                        <li class="flex items-center gap-2.5">
+                            <span class="text-cyber-cyan font-bold">✓</span> Permanent Storage
+                        </li>
+                        <li class="flex items-center gap-2.5">
+                            <span class="text-cyber-cyan font-bold">✓</span> 100 API Requests/day
+                        </li>
+                    </ul>
+                </div>
+                <a href="/login" class="mt-8 w-full bg-cyber-cyan hover:bg-cyber-teal text-cyber-dark text-center font-bold py-3.5 rounded-xl transition-all text-xs shadow-lg shadow-cyber-cyan/15 uppercase tracking-wider">
+                    Register Free
+                </a>
+            </div>
+
+            <!-- Plan 3: Premium -->
+            <div class="tactical-card rounded-3xl p-8 flex flex-col justify-between border-t-2 border-cyber-purple bg-cyber-dark/30">
+                <div class="space-y-6">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-lg font-bold text-cyber-purple glow-text-purple">Premium</h3>
+                        <span class="text-[10px] font-mono text-cyber-purple bg-cyber-purple/5 border border-cyber-purple/10 px-2 py-0.5 rounded font-bold">PREMIUM</span>
+                    </div>
+                    <div>
+                        <p class="text-3xl font-extrabold text-white" id="premium-price">$1.49</p>
+                        <p class="text-[10px] text-slate-500 mt-1 font-mono" id="premium-subtext">/ first month</p>
+                    </div>
+                    <hr class="border-white/5">
+                    <ul class="space-y-3.5 text-xs font-light text-slate-400">
+                        <li class="flex items-center gap-2.5">
+                            <span class="text-cyber-purple font-bold">✓</span> 2GB Max File Size
+                        </li>
+                        <li class="flex items-center gap-2.5">
+                            <span class="text-cyber-purple font-bold">✓</span> Unlimited Storage
+                        </li>
+                        <li class="flex items-center gap-2.5">
+                            <span class="text-cyber-purple font-bold">✓</span> Unlimited API Requests
+                        </li>
+                        <li class="flex items-center gap-2.5">
+                            <span class="text-cyber-purple font-bold">✓</span> Analytics & Stream Proxy
+                        </li>
+                        <li class="flex items-center gap-2.5">
+                            <span class="text-cyber-purple font-bold">✓</span> Batch Uploads
+                        </li>
+                    </ul>
+                </div>
+                <a href="/billing" class="mt-8 w-full bg-white/5 hover:bg-white/10 text-white text-center font-bold py-3.5 rounded-xl border border-white/5 transition-all text-xs hover:border-cyber-purple/40 uppercase tracking-wider">
+                    Go Premium
+                </a>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    // Elements
+    const dragOverlay = document.getElementById('drag-overlay');
+    const statusOverlay = document.getElementById('status-overlay');
+    const uploadSpinner = document.getElementById('upload-spinner');
+    const uploadSuccess = document.getElementById('upload-success');
+    const uploadError = document.getElementById('upload-error');
+    const resultLink = document.getElementById('result-link');
+    const viewBtn = document.getElementById('view-btn');
+    const errorMsg = document.getElementById('error-msg');
+    
+    // Progress bar and labels
+    const progressBar = document.getElementById('upload-progress-bar');
+    const percentText = document.getElementById('upload-percent');
+    const speedText = document.getElementById('upload-speed');
+    const etaText = document.getElementById('upload-eta');
+    const filenameText = document.getElementById('upload-filename');
+    const titleText = document.getElementById('upload-title');
+    const transferredText = document.getElementById('upload-transferred');
+    const chunkGrid = document.getElementById('chunk-grid');
+    const chunkMatrixRatio = document.getElementById('chunk-matrix-ratio');
+
+    // Drag and drop mechanics
+    let dragCounter = 0;
+
+    document.body.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        dragCounter++;
+        dragOverlay.classList.remove('hidden');
+    });
+
+    document.body.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        dragCounter--;
+        if (dragCounter === 0) {
+            dragOverlay.classList.add('hidden');
+        }
+    });
+
+    document.body.addEventListener('dragover', (e) => {
+        e.preventDefault();
+    });
+
+    document.body.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragCounter = 0;
+        dragOverlay.classList.add('hidden');
+
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            handleFileUpload(e.dataTransfer.files);
+        }
+    });
+
+    // Formatting utilities
+    function formatBytes(bytes) {
+        if (bytes === 0) return '0 B';
+        const units = ['B', 'KB', 'MB', 'GB'];
+        const k = 1024;
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return (bytes / Math.pow(k, i)).toFixed(i > 0 ? 2 : 0) + ' ' + units[i];
+    }
+
+    function formatETA(seconds) {
+        if (!isFinite(seconds) || seconds < 0) return 'Calculating...';
+        if (seconds < 1) return '< 1s';
+        if (seconds < 60) return Math.ceil(seconds) + 's';
+        const mins = Math.floor(seconds / 60);
+        const secs = Math.ceil(seconds % 60);
+        return mins < 60 ? `${mins}m ${secs}s` : `${Math.floor(mins / 60)}h ${mins % 60}m`;
+    }
+
+    // Single upload controller
+    function handleFileUpload(files) {
+        if (files.length === 0) return;
+        uploadFile(files[0]);
+    }
+
+    // Chunk generation helper
+    function renderChunkGrid(totalChunks) {
+        chunkGrid.innerHTML = '';
+        chunkMatrixRatio.textContent = `0 / ${totalChunks} Parts`;
+        for (let i = 0; i < totalChunks; i++) {
+            const block = document.createElement('div');
+            block.className = 'w-6 h-6 rounded bg-white/5 border border-white/10 flex items-center justify-center font-mono text-[8px] text-slate-600 transition-all duration-300';
+            block.id = `chunk-block-${i}`;
+            block.textContent = String(i + 1).padStart(2, '0');
+            chunkGrid.appendChild(block);
+        }
+    }
+
+    function updateChunkState(totalChunks, uploadedPercent, telegramUploadingPart = 0, telegramPartPercent = 0) {
+        const blocksUploadedToServer = Math.floor((uploadedPercent / 100) * totalChunks);
+
+        for (let i = 0; i < totalChunks; i++) {
+            const block = document.getElementById(`chunk-block-${i}`);
+            if (!block) continue;
+
+            if (telegramUploadingPart > 0) {
+                // We are in Telegram uploading phase
+                if (i < telegramUploadingPart - 1) {
+                    // Fully done on TG
+                    block.className = 'w-6 h-6 rounded bg-cyber-teal border border-cyber-teal text-cyber-dark font-bold font-mono text-[8px] transition-all duration-300 shadow shadow-cyber-teal/30';
+                } else if (i === telegramUploadingPart - 1) {
+                    // Pulsing TG upload block
+                    block.className = 'w-6 h-6 rounded bg-cyber-cyan/30 border border-cyber-cyan text-cyber-cyan font-bold font-mono text-[8px] animate-pulse';
+                } else {
+                    // Stored on local server, waiting for TG
+                    block.className = 'w-6 h-6 rounded bg-cyber-blue/20 border border-cyber-blue/30 text-cyber-blue font-mono text-[8px]';
+                }
+            } else {
+                // We are in local server uploading phase
+                if (i < blocksUploadedToServer) {
+                    block.className = 'w-6 h-6 rounded bg-cyber-blue/20 border border-cyber-blue/30 text-cyber-blue font-mono text-[8px]';
+                } else if (i === blocksUploadedToServer) {
+                    block.className = 'w-6 h-6 rounded bg-white/5 border border-cyber-cyan text-cyber-cyan font-bold font-mono text-[8px] animate-pulse';
+                } else {
+                    block.className = 'w-6 h-6 rounded bg-white/5 border border-white/10 text-slate-600 font-mono text-[8px]';
+                }
+            }
+        }
+    }
+
+    // Core transmission connection
+    function uploadFile(file) {
+        statusOverlay.classList.remove('hidden');
+        uploadSpinner.classList.remove('hidden');
+        uploadSuccess.classList.add('hidden');
+        uploadError.classList.add('hidden');
+
+        // Reset progress trackers
+        progressBar.style.width = '0%';
+        percentText.textContent = '0%';
+        speedText.textContent = 'Connecting...';
+        etaText.textContent = 'Analyzing...';
+        filenameText.textContent = file.name;
+        titleText.textContent = 'Splitting file into chunks...';
+        transferredText.textContent = `0 B / ${formatBytes(file.size)}`;
+
+        const CHUNK_SIZE = 19 * 1024 * 1024;
+        const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
+        renderChunkGrid(totalChunks);
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        const taskId = 'task_' + Math.random().toString(36).substring(2, 15) + Date.now().toString(36);
+        const xhr = new XMLHttpRequest();
+        const startTime = Date.now();
+        let lastLoaded = 0;
+        let lastTime = startTime;
+        let smoothSpeed = 0;
+        let pollInterval = null;
+
+        xhr.upload.addEventListener('progress', (e) => {
+            if (!e.lengthComputable) return;
+
+            const now = Date.now();
+            const elapsed = (now - startTime) / 1000;
+            const intervalTime = (now - lastTime) / 1000;
+            const percent = Math.round((e.loaded / e.total) * 100);
+
+            if (intervalTime > 0.2) {
+                const intervalBytes = e.loaded - lastLoaded;
+                const instantSpeed = intervalBytes / intervalTime;
+                smoothSpeed = smoothSpeed === 0 ? instantSpeed : smoothSpeed * 0.7 + instantSpeed * 0.3;
+                lastLoaded = e.loaded;
+                lastTime = now;
+            }
+
+            const avgSpeed = elapsed > 0 ? e.loaded / elapsed : 0;
+            const remaining = e.total - e.loaded;
+            const eta = avgSpeed > 0 ? remaining / avgSpeed : Infinity;
+
+            const displaySpeed = smoothSpeed || avgSpeed;
+            let speedStr = formatBytes(displaySpeed) + '/s';
+
+            // Local progress maps to first 50% of the bar visualizer
+            const visualPercent = Math.round(percent / 2);
+            progressBar.style.width = visualPercent + '%';
+            percentText.textContent = `${percent}% (Server)`;
+            speedText.textContent = speedStr;
+            etaText.textContent = 'ETA: ' + formatETA(eta);
+            transferredText.textContent = `${formatBytes(e.loaded)} / ${formatBytes(e.total)}`;
+
+            // Update block highlights
+            updateChunkState(totalChunks, percent);
+
+            if (e.loaded === e.total && !pollInterval) {
+                // Trigger background node transfer polling
+                pollInterval = setInterval(async () => {
+                    try {
+                        const res = await fetch(`/upload-status/${taskId}`);
+                        const statusData = await res.json();
+                        if (statusData.status === 'uploading_to_telegram') {
+                            titleText.textContent = 'Uploading chunks to Telegram...';
+                            
+                            // Parse active parts
+                            let currentPart = 1;
+                            let totalPartsReported = totalChunks;
+                            if (statusData.part_info) {
+                                const match = statusData.part_info.match(/Part (\d+) of (\d+)/);
+                                if (match) {
+                                    currentPart = parseInt(match[1]);
+                                    totalPartsReported = parseInt(match[2]);
+                                }
+                            }
+
+                            // Telegram percentage maps to second 50% of bar
+                            const tgPercent = statusData.percent || 0;
+                            const overallPercent = 50 + Math.round(tgPercent / 2);
+                            
+                            progressBar.style.width = overallPercent + '%';
+                            percentText.textContent = `${tgPercent}% (Telegram)`;
+                            speedText.textContent = statusData.speed;
+                            etaText.textContent = statusData.eta;
+                            transferredText.textContent = statusData.transferred;
+                            chunkMatrixRatio.textContent = `${currentPart - 1} / ${totalPartsReported} Chunks Uploaded`;
+
+                            updateChunkState(totalPartsReported, 100, currentPart, tgPercent);
+                        } else if (statusData.status === 'completed' || statusData.status === 'failed') {
+                            clearInterval(pollInterval);
+                            pollInterval = null;
+                        }
+                    } catch (err) {
+                        console.error("Error polling state:", err);
+                    }
+                }, 400);
+            }
+        });
+
+        xhr.addEventListener('load', () => {
+            // End polling on complete load
+            if (pollInterval) {
+                clearInterval(pollInterval);
+                pollInterval = null;
+            }
+            progressBar.style.width = '100%';
+            percentText.textContent = '100%';
+            speedText.textContent = 'Done';
+            etaText.textContent = 'Uploaded';
+            transferredText.textContent = `${formatBytes(file.size)} / ${formatBytes(file.size)}`;
+
+            // Make sure all blocks show complete
+            for (let i = 0; i < totalChunks; i++) {
+                const block = document.getElementById(`chunk-block-${i}`);
+                if (block) {
+                    block.className = 'w-6 h-6 rounded bg-cyber-teal border border-cyber-teal text-cyber-dark font-bold font-mono text-[8px] shadow shadow-cyber-teal/30';
+                }
+            }
+            chunkMatrixRatio.textContent = `${totalChunks} / ${totalChunks} Chunks Uploaded`;
+
+            uploadSpinner.classList.add('hidden');
+            try {
+                const data = JSON.parse(xhr.responseText);
+                if (data.success) {
+                    uploadSuccess.classList.remove('hidden');
+                    const link = window.location.origin + '/view/' + data.file_id;
+                    resultLink.value = link;
+                    viewBtn.href = link;
+                } else {
+                    uploadError.classList.remove('hidden');
+                    errorMsg.innerText = data.error || "Failed to upload file.";
+                }
+            } catch (e) {
+                uploadError.classList.remove('hidden');
+                errorMsg.innerText = "Failed to process chunks.";
+            }
+        });
+
+        xhr.addEventListener('error', () => {
+            if (pollInterval) {
+                clearInterval(pollInterval);
+                pollInterval = null;
+            }
+            uploadSpinner.classList.add('hidden');
+            uploadError.classList.remove('hidden');
+            errorMsg.innerText = "Network Error";
+        });
+
+        xhr.addEventListener('abort', () => {
+            if (pollInterval) {
+                clearInterval(pollInterval);
+                pollInterval = null;
+            }
+            uploadSpinner.classList.add('hidden');
+            uploadError.classList.remove('hidden');
+            errorMsg.innerText = "Upload cancelled.";
+        });
+
+        xhr.open('POST', `/upload?task_id=${taskId}`);
+        xhr.setRequestHeader('X-CSRFToken', document.querySelector('meta[name="csrf-token"]').getAttribute('content'));
+        xhr.send(formData);
+    }
+
+    function copyLink() {
+        const linkInput = document.getElementById('result-link');
+        linkInput.select();
+        navigator.clipboard.writeText(linkInput.value);
+        
+        const copyBtn = document.getElementById('copy-btn');
+        const origSvg = copyBtn.innerHTML;
+        copyBtn.innerHTML = '<span class="text-cyber-teal font-mono text-[10px]">COPIED</span>';
+        setTimeout(() => copyBtn.innerHTML = origSvg, 2000);
+    }
+
+    function closeStatus() {
+        statusOverlay.classList.add('hidden');
+        document.getElementById('global-file-input').value = "";
+        location.reload();
+    }
+
+    // Dynamic country pricing
+    fetch('https://ipapi.co/json/')
+        .then(response => response.json())
+        .then(data => {
+            const priceEl = document.getElementById('premium-price');
+            const subtextEl = document.getElementById('premium-subtext');
+
+            if (data.country_code === 'IN') {
+                priceEl.innerText = '₹99';
+                subtextEl.innerText = '/ first month';
+            } else {
+                priceEl.innerText = '$1.49';
+                subtextEl.innerText = '/ first month';
+            }
+        })
+        .catch(() => console.log('IP based currency selection bypass. Using USD defaults.'));
+</script>
+{% endblock %}

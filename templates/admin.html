@@ -1,68 +1,77 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="min-h-screen py-12 px-4 sm:px-6 lg:px-8">
+<div class="min-h-screen py-10 px-4 sm:px-6 relative">
     <div class="max-w-7xl mx-auto space-y-8">
 
-        <h1 class="text-3xl font-bold text-white">Admin Dashboard</h1>
+        <!-- Header -->
+        <div class="space-y-1">
+            <span class="text-xs font-mono text-yellow-500 uppercase tracking-widest font-bold">Admin Console</span>
+            <h1 class="text-3xl font-extrabold text-white">Admin Dashboard</h1>
+            <p class="text-xs text-slate-400 font-mono">System statistics, storage usage, and file logs.</p>
+        </div>
 
-        <!-- Stats Overview -->
+        <!-- Metrics Overview Grid -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div class="glass p-6 rounded-2xl border border-slate-700">
-                <h3 class="text-slate-400 text-sm font-medium">Total Users</h3>
-                <p class="text-3xl font-bold text-white mt-2">{{ stats.users }}</p>
+            <div class="glass-panel p-6 rounded-2xl border border-white/5 space-y-2">
+                <h3 class="text-slate-400 text-xs font-mono uppercase tracking-wider">Total Users</h3>
+                <p class="text-3xl font-extrabold text-white font-mono tracking-tight">{{ stats.users }}</p>
+                <div class="w-full bg-white/5 h-1 rounded-full overflow-hidden mt-2">
+                    <div class="bg-cyber-cyan h-full rounded-full" style="width: 70%"></div>
+                </div>
             </div>
-            <div class="glass p-6 rounded-2xl border border-slate-700">
-                <h3 class="text-slate-400 text-sm font-medium">Total Files</h3>
-                <p class="text-3xl font-bold text-white mt-2">{{ stats.files }}</p>
+            
+            <div class="glass-panel p-6 rounded-2xl border border-white/5 space-y-2">
+                <h3 class="text-slate-400 text-xs font-mono uppercase tracking-wider">Total Files</h3>
+                <p class="text-3xl font-extrabold text-white font-mono tracking-tight">{{ stats.files }}</p>
+                <div class="w-full bg-white/5 h-1 rounded-full overflow-hidden mt-2">
+                    <div class="bg-cyber-teal h-full rounded-full" style="width: 85%"></div>
+                </div>
             </div>
-            <div class="glass p-6 rounded-2xl border border-slate-700">
-                <h3 class="text-slate-400 text-sm font-medium">Total Storage</h3>
-                <p class="text-3xl font-bold text-white mt-2">{{ format_size(stats.storage) }}</p>
+
+            <div class="glass-panel p-6 rounded-2xl border border-white/5 space-y-2">
+                <h3 class="text-slate-400 text-xs font-mono uppercase tracking-wider">Total Storage Used</h3>
+                <p class="text-3xl font-extrabold text-white font-mono tracking-tight">{{ format_size(stats.storage) }}</p>
+                <div class="w-full bg-white/5 h-1 rounded-full overflow-hidden mt-2">
+                    <div class="bg-cyber-blue h-full rounded-full" style="width: 60%"></div>
+                </div>
             </div>
         </div>
 
-        <!-- Recent Uploads -->
-        <div class="glass rounded-2xl border border-slate-700 overflow-hidden">
-            <div class="px-6 py-4 border-b border-slate-700">
-                <h2 class="text-lg font-medium text-white">Recent Uploads</h2>
+        <!-- Recent Uploads Table -->
+        <div class="glass-panel rounded-2xl border border-white/5 overflow-hidden">
+            <div class="px-6 py-4 border-b border-white/5 bg-white/[0.01]">
+                <h2 class="text-xs font-mono text-slate-400 font-bold uppercase tracking-wider">Recent Uploads</h2>
             </div>
             <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-slate-700">
-                    <thead class="bg-slate-900/50">
+                <table class="min-w-full divide-y divide-white/5 font-mono text-xs">
+                    <thead class="bg-cyber-dark/40 text-slate-500">
                         <tr>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
-                                File</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
-                                User</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
-                                Size</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
-                                Date</th>
-                            <th
-                                class="px-6 py-3 text-right text-xs font-medium text-slate-400 uppercase tracking-wider">
-                                Actions</th>
+                            <th class="px-6 py-3.5 text-left font-bold uppercase tracking-wider">File Name</th>
+                            <th class="px-6 py-3.5 text-left font-bold uppercase tracking-wider">User</th>
+                            <th class="px-6 py-3.5 text-left font-bold uppercase tracking-wider">Size</th>
+                            <th class="px-6 py-3.5 text-left font-bold uppercase tracking-wider">Timestamp</th>
+                            <th class="px-6 py-3.5 text-right font-bold uppercase tracking-wider">Actions</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-700">
+                    <tbody class="divide-y divide-white/5 text-slate-300">
                         {% for file in recent_files %}
-                        <tr>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-white">
-                                <a href="/view/{{ file._id }}" target="_blank" class="hover:text-indigo-400">{{
-                                    file.filename }}</a>
+                        <tr class="hover:bg-white/[0.01] transition-colors">
+                            <td class="px-6 py-4 whitespace-nowrap text-white font-bold max-w-xs truncate">
+                                <a href="/view/{{ file._id }}" target="_blank" class="hover:text-cyber-cyan transition-colors">{{ file.filename }}</a>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-400">
+                            <td class="px-6 py-4 whitespace-nowrap text-slate-400">
                                 {{ file.user_name or 'Anonymous' }}
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-400">
+                            <td class="px-6 py-4 whitespace-nowrap text-slate-400">
                                 {{ format_size(file.size) }}
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-400">
+                            <td class="px-6 py-4 whitespace-nowrap text-slate-500">
                                 {{ file.upload_date.strftime('%Y-%m-%d %H:%M') }}
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                            <td class="px-6 py-4 whitespace-nowrap text-right text-xs">
                                 <button onclick="deleteFileAdmin('{{ file._id }}', this)"
-                                    class="text-red-400 hover:text-red-300 transform hover:scale-110 transition-transform">Delete</button>
+                                    class="text-red-400 hover:text-red-300 font-bold tracking-wide uppercase transition-transform hover:scale-105">Delete</button>
                             </td>
                         </tr>
                         {% endfor %}
@@ -76,12 +85,11 @@
 
 <script>
     function deleteFileAdmin(fileId, btn) {
-        if (!confirm('Are you sure you want to delete this file? This action cannot be undone.')) return;
+        if (!confirm('Are you sure you want to permanently delete this file? This will delete all chunks from Telegram.')) return;
 
-        // Visual feedback immediately
         const row = btn.closest('tr');
-        row.style.opacity = '0.5';
-        btn.innerText = 'Deleting...';
+        row.style.opacity = '0.4';
+        btn.innerText = 'DELETING...';
         btn.disabled = true;
 
         fetch(`/delete/${fileId}`, {
@@ -93,21 +101,19 @@
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    // Remove row with fade out
-                    row.style.transition = 'all 0.5s ease';
-                    row.style.transform = 'translateX(100px)';
+                    row.style.transition = 'all 0.5s cubic-bezier(0.4, 0, 0.2, 1)';
+                    row.style.transform = 'translateX(80px)';
                     row.style.opacity = '0';
                     setTimeout(() => row.remove(), 500);
                 } else {
-                    alert(data.error || 'Failed to delete file');
+                    alert(data.error || 'Failed to delete file.');
                     row.style.opacity = '1';
                     btn.innerText = 'Delete';
                     btn.disabled = false;
                 }
             })
-            .catch(err => {
-                console.error(err);
-                alert('Network Error');
+            .catch(() => {
+                alert('Connection failure.');
                 row.style.opacity = '1';
                 btn.innerText = 'Delete';
                 btn.disabled = false;

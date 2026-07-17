@@ -1,153 +1,152 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="min-h-screen py-12 px-4 sm:px-6 lg:px-8">
-    <div class="max-w-7xl mx-auto">
+<div class="min-h-screen py-10 px-4 sm:px-6 relative">
+    <div class="max-w-7xl mx-auto space-y-6">
 
         <!-- Back Button -->
-        <div class="mb-8">
-            <a href="/" class="inline-flex items-center text-slate-400 hover:text-white transition-colors">
-                <svg class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        <div class="flex items-center">
+            <a href="/" class="inline-flex items-center text-xs font-mono text-slate-400 hover:text-cyber-cyan transition-colors gap-2 border border-white/5 hover:border-cyber-cyan/20 px-3.5 py-2 rounded-xl bg-white/5">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                 </svg>
-                Back to Home
+                BACK TO HUB
             </a>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
-            <!-- Left Column: File Preview -->
+            <!-- Left Column: Cinematic Media Theatre -->
             <div class="lg:col-span-2 space-y-6">
-                <div class="glass rounded-2xl overflow-hidden shadow-2xl border border-slate-700">
-                    <div class="bg-slate-900/50 p-4 border-b border-slate-700 flex justify-between items-center">
-                        <h1 class="text-xl font-semibold text-white truncate max-w-md" title="{{ file.filename }}">{{
-                            file.filename }}</h1>
+                <div class="glass-panel rounded-3xl overflow-hidden border border-white/5 shadow-2xl relative">
+                    <!-- Title HUD -->
+                    <div class="bg-white/[0.02] px-6 py-4 border-b border-white/5 flex justify-between items-center">
+                        <span class="text-xs font-mono text-slate-400 font-bold uppercase tracking-wider">Media Stream</span>
+                        <span class="px-2 py-0.5 rounded bg-cyber-cyan/5 border border-cyber-cyan/15 text-cyber-cyan font-mono text-[9px]">ONLINE</span>
                     </div>
 
-                    <div class="p-4 flex items-center justify-center bg-slate-900/30 min-h-[400px]">
+                    <!-- Viewer Container -->
+                    <div class="p-6 flex items-center justify-center bg-cyber-dark/40 min-h-[420px] relative overflow-hidden">
+                        
+                        <!-- Decorative background pulses for ambient glow -->
+                        <div class="absolute w-72 h-72 rounded-full bg-cyber-cyan/5 blur-3xl pointer-events-none"></div>
+
                         {% if 'image' in file.mime_type %}
-                        <img src="{{ direct_link }}" alt="{{ file.filename }}"
-                            class="max-h-[600px] max-w-full rounded-lg shadow-lg object-contain">
+                        <div class="relative max-h-[600px] rounded-2xl overflow-hidden border border-white/15 bg-cyber-dark shadow-2xl p-1.5 group select-none">
+                            <img src="{{ direct_link }}" alt="{{ file.filename }}" class="max-h-[580px] max-w-full rounded-xl object-contain shadow-lg">
+                        </div>
                         {% elif 'video' in file.mime_type %}
-                        <video controls class="max-h-[600px] max-w-full rounded-lg shadow-lg">
-                            <source src="{{ direct_link }}" type="{{ file.mime_type }}">
-                            Your browser does not support the video tag.
-                        </video>
+                        <div class="w-full max-w-2xl rounded-2xl overflow-hidden border border-white/10 bg-cyber-dark shadow-2xl p-1 select-none">
+                            <video controls class="w-full rounded-xl shadow-lg aspect-video">
+                                <source src="{{ direct_link }}" type="{{ file.mime_type }}">
+                                Video stream not supported by browser.
+                            </video>
+                        </div>
                         {% elif 'audio' in file.mime_type %}
-                        <div class="w-full max-w-md text-center py-12">
-                            <svg class="h-24 w-24 mx-auto text-indigo-500 mb-6" fill="none" viewBox="0 0 24 24"
-                                stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
-                            </svg>
+                        <div class="w-full max-w-md text-center py-12 px-6 bg-cyber-dark/60 rounded-3xl border border-white/5 space-y-6 relative select-none">
+                            <!-- Animated Waves -->
+                            <div class="flex justify-center items-end gap-1.5 h-16 pointer-events-none mb-4">
+                                <span class="w-1.5 bg-cyber-teal rounded-full animate-pulse h-12"></span>
+                                <span class="w-1.5 bg-cyber-cyan rounded-full animate-pulse h-8" style="animation-delay: 0.2s"></span>
+                                <span class="w-1.5 bg-cyber-blue rounded-full animate-pulse h-14" style="animation-delay: 0.4s"></span>
+                                <span class="w-1.5 bg-cyber-cyan rounded-full animate-pulse h-10" style="animation-delay: 0.1s"></span>
+                                <span class="w-1.5 bg-cyber-teal rounded-full animate-pulse h-6" style="animation-delay: 0.3s"></span>
+                            </div>
                             <audio controls class="w-full">
                                 <source src="{{ direct_link }}" type="{{ file.mime_type }}">
-                                Your browser does not support the audio tag.
+                                Audio stream not supported by browser.
                             </audio>
                         </div>
                         {% else %}
-                        <div class="text-center py-12">
-                            <svg class="mx-auto h-24 w-24 text-slate-600" fill="none" viewBox="0 0 24 24"
-                                stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                            </svg>
-                            <p class="mt-4 text-slate-400">Preview not available for this file type.</p>
+                        <div class="text-center py-12 space-y-4">
+                            <div class="mx-auto h-20 w-20 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-500 shadow-inner">
+                                <svg class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                </svg>
+                            </div>
+                            <p class="text-xs text-slate-400 font-mono tracking-wide">Preview unavailable for this file type.</p>
                         </div>
                         {% endif %}
+                    </div>
+                    
+                    <!-- Bottom Info Banner -->
+                    <div class="border-t border-white/5 px-6 py-4 bg-white/[0.01]">
+                        <h1 class="text-md font-bold text-white truncate max-w-xl" title="{{ file.filename }}">{{ file.filename }}</h1>
                     </div>
                 </div>
             </div>
 
-            <!-- Right Column: Details & Actions -->
+            <!-- Right Column: Details & Actions HUD -->
             <div class="lg:col-span-1 space-y-6">
 
-                <!-- File Details Card -->
-                <div class="glass rounded-2xl p-6 border border-slate-700">
-                    <h2 class="text-lg font-medium text-white mb-4">File Details</h2>
+                <!-- File Details -->
+                <div class="tactical-card rounded-3xl p-6 space-y-6">
+                    <h2 class="text-xs font-mono text-cyber-cyan font-bold uppercase tracking-wider">File Details</h2>
 
-                    <dl class="space-y-4 text-sm">
-                        <div class="flex justify-between border-b border-slate-700 pb-2">
-                            <dt class="text-slate-400">Size</dt>
-                            <dd class="text-slate-200">{{ format_size(file.size) }}</dd>
+                    <div class="space-y-4 text-xs font-mono text-slate-400">
+                        <div class="flex justify-between border-b border-white/5 pb-2.5">
+                            <span>FILE SIZE</span>
+                            <span class="text-white font-bold">{{ format_size(file.size) }}</span>
                         </div>
-                        <div class="flex justify-between border-b border-slate-700 pb-2">
-                            <dt class="text-slate-400">Type</dt>
-                            <dd class="text-slate-200 truncate max-w-[150px]" title="{{ file.mime_type }}">{{
-                                file.mime_type }}</dd>
+                        <div class="flex justify-between border-b border-white/5 pb-2.5">
+                            <span>MIME TYPE</span>
+                            <span class="text-white font-bold truncate max-w-[160px]" title="{{ file.mime_type }}">{{ file.mime_type }}</span>
                         </div>
-                        <div class="flex justify-between border-b border-slate-700 pb-2">
-                            <dt class="text-slate-400">Uploaded</dt>
-                            <dd class="text-slate-200">{{ file.upload_date.strftime('%Y-%m-%d') }}</dd>
+                        <div class="flex justify-between border-b border-white/5 pb-2.5">
+                            <span>DATE UPLOADED</span>
+                            <span class="text-white font-bold">{{ file.upload_date.strftime('%Y-%m-%d') }}</span>
                         </div>
-                        <dt class="text-slate-400 flex items-center">
-                            <svg class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                            </svg>
-                            Views
-                        </dt>
-                        <dd id="view-count-display" class="text-slate-200 font-bold">{{ file.views or 0 }}</dd>
+                        <div class="flex justify-between pb-1">
+                            <span>VIEWS</span>
+                            <span id="view-count-display" class="text-cyber-cyan font-bold glow-text-cyan">{{ file.views or 0 }}</span>
+                        </div>
+                    </div>
                 </div>
-                </dl>
 
-                <!-- Actions -->
-                <div class="mt-8 space-y-3">
-                    <a href="{{ direct_link }}" download="{{ file.filename }}"
-                        class="w-full flex justify-center items-center px-4 py-3 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-500/20 font-medium">
-                        <svg class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                <!-- Actions Interface -->
+                <div class="space-y-3">
+                    <a href="{{ direct_link }}" download="{{ file.filename }}" class="w-full py-4 bg-cyber-cyan hover:bg-cyber-teal text-cyber-dark font-extrabold rounded-xl transition-all shadow-xl shadow-cyber-cyan/10 hover:shadow-cyber-cyan/20 hover:scale-[1.02] flex items-center justify-center gap-2 text-xs uppercase tracking-wider">
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                         </svg>
                         Download File
                     </a>
 
-                    <button id="like-btn" onclick="likeFile()"
-                        class="w-full flex justify-center items-center px-4 py-3 bg-slate-800 text-slate-200 rounded-xl hover:bg-slate-700 transition-colors border border-slate-600">
-                        <svg id="like-icon"
-                            class="h-5 w-5 mr-2 {{ 'text-red-500 fill-current' if file.likes else 'text-slate-400' }}"
-                            fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                    <button id="like-btn" onclick="likeFile()" class="w-full py-3.5 bg-white/5 hover:bg-white/10 text-white rounded-xl transition-all border border-white/5 hover:border-cyber-cyan/20 flex items-center justify-center gap-2 text-xs font-bold font-mono uppercase tracking-wider">
+                        <svg id="like-icon" class="h-5 w-5 transition-all duration-300 {{ 'text-red-500 fill-current' if file.likes else 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
                         </svg>
-                        <span id="like-count">{{ file.likes or 0 }}</span> Likes
+                        <span>Likes:</span>
+                        <span id="like-count" class="text-white font-bold">{{ file.likes or 0 }}</span>
                     </button>
                 </div>
-            </div>
 
-            <!-- Share Links (Compact) -->
-            <div class="glass rounded-2xl p-6 border border-slate-700">
-                <h3 class="text-sm font-medium text-white mb-4">Share</h3>
-                <div class="space-y-4">
-                    <div>
-                        <label class="block text-xs text-slate-400 mb-1">Viewer Link</label>
-                        <div class="flex rounded-md shadow-sm">
-                            <input type="text" readonly value="{{ request.url }}"
-                                class="flex-1 min-w-0 block w-full px-2 py-1.5 rounded-l-md bg-slate-900 border border-slate-600 text-indigo-400 text-xs focus:border-indigo-500 focus:ring-indigo-500"
-                                id="link-viewer">
-                            <button onclick="copyToClipboard('link-viewer')"
-                                class="inline-flex items-center px-3 py-1.5 border border-l-0 border-slate-600 rounded-r-md bg-slate-800 text-xs font-medium text-slate-300 hover:bg-slate-700">Copy</button>
+                <!-- Share Interfaces -->
+                <div class="glass-panel border border-white/5 rounded-3xl p-6 space-y-5">
+                    <h3 class="text-xs font-mono text-slate-400 font-bold uppercase tracking-wider">Share Links</h3>
+                    
+                    <div class="space-y-4">
+                        <div class="space-y-1.5">
+                            <label class="block text-[10px] text-slate-500 font-mono">SHARE LINK</label>
+                            <div class="flex rounded-xl overflow-hidden border border-white/5 bg-cyber-dark/60 p-1 justify-between gap-2">
+                                <input type="text" readonly value="{{ request.url }}" class="bg-transparent text-cyber-cyan text-[11px] w-full outline-none font-mono px-2 select-all truncate" id="link-viewer">
+                                <button onclick="copyToClipboard('link-viewer')" class="px-3.5 py-1.5 bg-white/5 hover:bg-white/10 text-[10px] font-mono text-white rounded-lg transition-all border border-white/5 flex-shrink-0">Copy</button>
+                            </div>
                         </div>
-                    </div>
-                    <div>
-                        <label class="block text-xs text-slate-400 mb-1">Raw Link</label>
-                        <div class="flex rounded-md shadow-sm">
-                            <input type="text" readonly value="{{ direct_link }}"
-                                class="flex-1 min-w-0 block w-full px-2 py-1.5 rounded-l-md bg-slate-900 border border-slate-600 text-slate-300 text-xs focus:border-indigo-500 focus:ring-indigo-500"
-                                id="link-direct">
-                            <button onclick="copyToClipboard('link-direct')"
-                                class="inline-flex items-center px-3 py-1.5 border border-l-0 border-slate-600 rounded-r-md bg-slate-800 text-xs font-medium text-slate-300 hover:bg-slate-700">Copy</button>
+                        
+                        <div class="space-y-1.5">
+                            <label class="block text-[10px] text-slate-500 font-mono">DIRECT DOWNLOAD LINK</label>
+                            <div class="flex rounded-xl overflow-hidden border border-white/5 bg-cyber-dark/60 p-1 justify-between gap-2">
+                                <input type="text" readonly value="{{ direct_link }}" class="bg-transparent text-slate-300 text-[11px] w-full outline-none font-mono px-2 select-all truncate" id="link-direct">
+                                <button onclick="copyToClipboard('link-direct')" class="px-3.5 py-1.5 bg-white/5 hover:bg-white/10 text-[10px] font-mono text-white rounded-lg transition-all border border-white/5 flex-shrink-0">Copy</button>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
 
+            </div>
         </div>
     </div>
-</div>
 </div>
 
 <script>
@@ -156,15 +155,14 @@
     const likeIcon = document.getElementById('like-icon');
     const likeCount = document.getElementById('like-count');
 
-    // Check local storage on load
+    // Local state checks on loading
     document.addEventListener('DOMContentLoaded', () => {
-        // Handle Likes
         if (localStorage.getItem('liked_' + fileId)) {
             likeIcon.classList.add('text-red-500', 'fill-current');
             likeIcon.classList.remove('text-slate-400');
         }
 
-        // Handle Views
+        // Handle view count analytics increment
         if (!localStorage.getItem('viewed_' + fileId)) {
             fetch('/view/' + fileId + '/inc', { 
                 method: 'POST',
@@ -174,8 +172,6 @@
                 .then(data => {
                     if (data.success) {
                         localStorage.setItem('viewed_' + fileId, 'true');
-                        // Optional: Increment the display count by 1 to reflect this new view
-                        // We need a specific ID for the view count to do this reliably
                         const viewDisplay = document.getElementById('view-count-display');
                         if (viewDisplay) {
                             viewDisplay.innerText = parseInt(viewDisplay.innerText) + 1;
@@ -185,26 +181,26 @@
         }
     });
 
+    // Copy to clipboard notification
     function copyToClipboard(elementId) {
-        var copyText = document.getElementById(elementId);
+        const copyText = document.getElementById(elementId);
         copyText.select();
         copyText.setSelectionRange(0, 99999);
         navigator.clipboard.writeText(copyText.value).then(function () {
             const btn = copyText.nextElementSibling;
             const originalText = btn.innerText;
-            btn.innerText = "✓";
-            btn.classList.add('text-green-400');
+            btn.innerText = "COPIED";
+            btn.classList.add('text-cyber-teal', 'border-cyber-teal/30');
             setTimeout(() => {
                 btn.innerText = originalText;
-                btn.classList.remove('text-green-400');
+                btn.classList.remove('text-cyber-teal', 'border-cyber-teal/30');
             }, 2000);
         });
     }
 
+    // Like endpoint transaction
     function likeFile() {
         if (localStorage.getItem('liked_' + fileId)) {
-            // Already liked
-            // Maybe shake animation or just ignore
             return;
         }
 
@@ -220,11 +216,10 @@
                     likeIcon.classList.add('text-red-500', 'fill-current');
                     likeIcon.classList.remove('text-slate-400');
 
-                    // Add simple animation
-                    likeIcon.classList.add('scale-125', 'transition-transform', 'duration-200');
+                    // Brief pop scale visual
+                    likeIcon.classList.add('scale-125');
                     setTimeout(() => likeIcon.classList.remove('scale-125'), 200);
 
-                    // Save to local storage
                     localStorage.setItem('liked_' + fileId, 'true');
                 }
             })
