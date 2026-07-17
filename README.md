@@ -25,7 +25,7 @@ On download, MediaNest acts as the abstraction layer again: it finds the correct
                   ┌─────────────────────┐
                   │        Flask        │
                   │ Routes + File Layer │
-                  └─────┬──────────┬─────┘
+                  └─────┬──────────┬────┘
                         │          │
                 metadata│          │files
                         ▼          ▼
