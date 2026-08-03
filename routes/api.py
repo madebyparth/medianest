@@ -11,9 +11,6 @@ from services.file_service import process_upload_core, delete_file_from_storage
 
 api_bp = Blueprint('api', __name__)
 
-
-# --- API Key Authentication ---
-
 def api_key_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
@@ -30,8 +27,6 @@ def api_key_required(f):
         return f(*args, **kwargs)
     return decorated_function
 
-
-# --- Developer Page ---
 
 @api_bp.route('/developers')
 def developers():
@@ -53,8 +48,7 @@ def regenerate_api_key():
     return jsonify({'success': True, 'api_key': new_key})
 
 
-# --- Public API v1 ---
-
+#REST API V1
 @api_bp.route('/api/v1/upload', methods=['POST'])
 @csrf.exempt
 @api_key_required
@@ -118,7 +112,7 @@ def api_delete_file(file_id):
     if not file:
         return jsonify({'error': 'File not found'}), 404
         
-    # Delete from Telegram (consolidated logic)
+    # Delete from Telegram
     delete_file_from_storage(file)
             
     get_db().files.delete_one({'_id': ObjectId(file_id)})

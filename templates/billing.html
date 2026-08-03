@@ -12,7 +12,6 @@
     <!-- Premium Card Container -->
     <div class="mt-8 max-w-lg mx-auto rounded-3xl tactical-card p-8 border-t-2 border-amber-500 shadow-2xl relative bg-cyber-card/45">
         
-        <!-- Header Tag -->
         <div class="absolute top-0 right-0 -mt-3.5 mr-8 bg-amber-500 text-cyber-dark text-[9px] font-mono font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-lg">
             Best Value
         </div>
@@ -72,7 +71,6 @@
 <script>
     let clientCountryCode = "{{ 'IN' if user.country and user.country.startswith('+91') else 'US' }}";
 
-    // Dynamic country select checks
     fetch('https://ipapi.co/json/')
         .then(response => response.json())
         .then(data => {

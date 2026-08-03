@@ -39,7 +39,6 @@
             overflow-x: hidden;
         }
 
-        /* Cyber grid background */
         .cyber-grid {
             background-image:
                 linear-gradient(to right, rgba(0, 245, 255, 0.015) 1px, transparent 1px),
@@ -197,15 +196,11 @@
 
 <body class="antialiased min-h-screen relative bg-cyber-bg cyber-grid">
 
-    <!-- Gradient mesh background -->
     <div class="gradient-mesh"></div>
-
-    <!-- Floating Navigation -->
     <nav class="fixed top-4 left-1/2 -translate-x-1/2 w-[92%] max-w-7xl z-50 transition-all duration-300 rounded-2xl glass-panel border border-white/5"
         id="navbar">
         <div class="px-6 sm:px-8">
             <div class="flex items-center justify-between h-16">
-                <!-- Brand Logo -->
                 <div class="flex items-center">
                     <a href="/"
                         class="flex items-center gap-2.5 font-bold tracking-tighter text-xl text-white group select-none">
@@ -225,7 +220,6 @@
                     </a>
                 </div>
 
-                <!-- Desktop Menu -->
                 <div class="hidden md:flex items-center space-x-6">
                     <a href="/#features"
                         class="text-slate-300 hover:text-cyber-cyan transition-colors text-sm font-medium">Features</a>
@@ -254,7 +248,6 @@
                     {% endif %}
                 </div>
 
-                <!-- Mobile menu button -->
                 <div class="flex md:hidden">
                     <button type="button" onclick="toggleMobileMenu()"
                         class="inline-flex items-center justify-center p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 focus:outline-none transition-colors"
@@ -268,7 +261,6 @@
             </div>
         </div>
 
-        <!-- Mobile Menu (Hidden by default) -->
         <div class="hidden md:hidden border-t border-white/5 bg-cyber-card/95 backdrop-blur-xl rounded-b-2xl overflow-hidden transition-all duration-300"
             id="mobile-menu">
             <div class="px-4 py-4 space-y-3">
@@ -305,7 +297,6 @@
     <main class="pt-28 min-h-screen relative z-10">
         {% block content %}{% endblock %}
 
-        <!-- Logout Confirmation Modal -->
         <div id="logout-modal" class="fixed inset-0 z-[200] hidden items-center justify-center px-4">
             <div class="absolute inset-0 bg-cyber-dark/80 backdrop-blur-md" onclick="hideLogoutConfirm()"></div>
             <div class="relative w-full max-w-sm glass-panel hud-border p-6 rounded-2xl shadow-2xl transform transition-all duration-300 scale-95 opacity-0 text-center"
@@ -349,7 +340,6 @@
     </footer>
 
     <script>
-        // Lenis Smooth Scrolling
         const lenis = new Lenis({
             duration: 1.2,
             easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t))
@@ -360,7 +350,6 @@
         }
         requestAnimationFrame(raf);
 
-        // Navbar slide effects on scroll
         const navbar = document.getElementById('navbar');
         window.addEventListener('scroll', () => {
             if (window.scrollY > 40) {
@@ -372,7 +361,6 @@
             }
         });
 
-        // Logout Confirmation Modal
         function showLogoutConfirm() {
             const modal = document.getElementById('logout-modal');
             const content = document.getElementById('logout-modal-content');
@@ -395,12 +383,10 @@
             }, 300);
         }
 
-        // Close modal on Escape
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') hideLogoutConfirm();
         });
 
-        // Mobile menu toggle
         function toggleMobileMenu() {
             const menu = document.getElementById('mobile-menu');
             const icon = document.getElementById('hamburger-icon');

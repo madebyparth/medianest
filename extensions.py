@@ -3,8 +3,6 @@ from flask_wtf.csrf import CSRFProtect
 from flask import session
 from datetime import datetime
 from bson.objectid import ObjectId
-
-# Shared extension instances — initialized via init_app() in app.py
 mongo = PyMongo()
 csrf = CSRFProtect()
 

@@ -10,11 +10,8 @@ from extensions import get_db
 from config import PLANS
 from utils.helpers import format_size
 
-# --- Upload Status Tracking (thread-safe) ---
-
 UPLOAD_STATUSES = {}
 UPLOAD_STATUSES_LOCK = threading.Lock()
-
 
 def clean_old_statuses():
     now = time.time()
@@ -23,8 +20,6 @@ def clean_old_statuses():
             if now - UPLOAD_STATUSES[tid].get('timestamp', 0) > 600:
                 UPLOAD_STATUSES.pop(tid, None)
 
-
-# --- Shared Deletion Logic ---
 
 def delete_file_from_storage(file_doc):
     """Delete a file's Telegram messages. Used by both web and API delete routes."""
@@ -42,7 +37,6 @@ def delete_file_from_storage(file_doc):
                 except Exception as e:
                     print(f"Failed to delete msg {msg_id}: {e}")
     else:
-        # Legacy/Fallback
         tg_msg_id = file_doc.get('telegram_message_id')
         if tg_msg_id:
             try:
@@ -50,9 +44,7 @@ def delete_file_from_storage(file_doc):
             except Exception as e:
                 print(f"❌ Failed to delete from Telegram: {e}")
 
-
-# --- Core Upload Logic ---
-
+#UPLOAD
 def process_upload_core(file, user, task_id=None):
     if file.filename == '':
         return {'error': 'No selected file'}, 400
@@ -61,7 +53,6 @@ def process_upload_core(file, user, task_id=None):
     if not filename:
         return {'error': 'Invalid filename'}, 400
         
-    # MIME Spoofing Check
     header = file.read(2048)
     file.seek(0)
     kind = filetype.guess(header)

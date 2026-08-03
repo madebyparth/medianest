@@ -22,7 +22,6 @@ def create_order():
         import razorpay
         client = razorpay.Client(auth=(RAZORPAY_KEY, RAZORPAY_SECRET))
         
-        # Determine Currency from Request Override (Client IP) OR User Profile
         req_data = request.get_json(silent=True) or {}
         client_country_code = req_data.get('country_code')
         
@@ -32,7 +31,6 @@ def create_order():
             country_code = user.get('country', '+91')
             is_india = country_code.startswith('+91')
         
-        # Check if user has had premium before (for intro offer)
         is_renewal = user.get('had_premium', False)
         
         if is_india:
@@ -41,7 +39,7 @@ def create_order():
             amount = 29900 if is_renewal else 9900 
         else:
             currency = "USD"
-            # $1.49 first month, $3.99 afterwards (Approx conversion)
+            # $1.49 first month, $3.99 afterwards
             amount = 399 if is_renewal else 149
             
         data = {
@@ -67,7 +65,6 @@ def verify_payment():
         import razorpay
         client = razorpay.Client(auth=(RAZORPAY_KEY, RAZORPAY_SECRET))
         
-        # Verify signature
         params_dict = {
             'razorpay_order_id': data['razorpay_order_id'],
             'razorpay_payment_id': data['razorpay_payment_id'],
@@ -75,7 +72,6 @@ def verify_payment():
         }
         client.utility.verify_payment_signature(params_dict)
         
-        # Check current premium_until
         now = datetime.utcnow()
         premium_until = user.get('premium_until')
         
@@ -84,7 +80,6 @@ def verify_payment():
         else:
             new_expiry = now + timedelta(days=30)
             
-        # Update User Plan & History
         get_db().users.update_one({'_id': user['_id']}, {
             '$set': {
                 'plan': 'premium', 

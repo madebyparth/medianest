@@ -73,7 +73,6 @@ def verify_otp():
     if data.get("flag") != 1:
         return render_template('login_otp.html', phone=pending['full_phone'], error="Invalid OTP")
     
-    # Create or Get User
     user = get_db().users.find_one({'phone': pending['full_phone']})
     if not user:
         user_id = get_db().users.insert_one({

@@ -62,7 +62,7 @@ class TelegramStorage:
         """
         Uploads a file to Telegram, splitting into chunks if > 19MB.
         Uses parallel uploads (max 4 workers) for speed.
-        Streams chunks dynamically to avoid memory exhaustion (OOM).
+        Streams chunks dynamically to avoid memory exhaustion.
         """
         CHUNK_SIZE = 19 * 1024 * 1024
         
@@ -94,7 +94,7 @@ class TelegramStorage:
              import threading
              import math
              
-             print(f"🚀 Starting Parallel Upload for {file_storage.filename} ({file_size / (1024*1024):.2f} MB)")
+             print(f"Starting Parallel Upload for {file_storage.filename} ({file_size / (1024*1024):.2f} MB)")
              
              total_parts = math.ceil(file_size / CHUNK_SIZE)
              
