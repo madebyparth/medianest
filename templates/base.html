@@ -1,7 +1,7 @@
 {% from "icons.html" import icon %}
 {% set workspace = workspace|default(false) %}
 {% macro brand() %}
-<a class="brand" href="{{ url_for('files.index') }}"><span class="brand-mark">{{ icon('brand', 22) }}</span>MediaNest</a>
+<a class="brand" href="{{ url_for('files.index') }}"><img class="brand-mark" src="{{ url_for('static', filename='logo.png') }}" alt="" width="38" height="38">MediaNest</a>
 {% endmacro %}
 {% macro nav_link(endpoint, label, glyph) %}
 <a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}>{{ icon(glyph, 18) }}{{ label }}</a>
@@ -32,7 +32,7 @@
   <meta name="theme-color" content="#faf9fd">
   <script src="{{ url_for('static', filename='theme.js') }}"></script>
   <title>{% block title %}MediaNest{% endblock %}</title>
-  <link rel="icon" href="{{ url_for('static', filename='medianest.svg') }}" type="image/svg+xml">
+  <link rel="icon" href="{{ url_for('static', filename='logo.png') }}" type="image/png">
   <link rel="preload" href="{{ url_for('static', filename='fonts/figtree-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/lenis-1.3.30/lenis.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">

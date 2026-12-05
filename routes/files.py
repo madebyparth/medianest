@@ -3,6 +3,7 @@ from io import BytesIO
 from itertools import chain
 from threading import Lock
 from datetime import datetime, timedelta, timezone
+from urllib.parse import urlsplit
 
 from flask import Blueprint, abort, render_template, request, redirect, url_for, session, jsonify, Response
 from bson.objectid import ObjectId
@@ -350,6 +351,22 @@ def proxy_file(file_id):
     return response
 
 
+def _view_back_destination(user):
+    if not user:
+        return url_for('files.index'), 'Back to MediaNest'
+    dashboard_path = url_for('files.dashboard')
+    admin_path = url_for('files.admin_panel')
+    if request.referrer:
+        ref = urlsplit(request.referrer)
+        if ref.netloc == request.host:
+            target = f'{ref.path}?{ref.query}' if ref.query else ref.path
+            if ref.path == admin_path and user.get('role') == 'admin':
+                return target, 'Back to Admin'
+            if ref.path == dashboard_path:
+                return target, 'Back to dashboard'
+    return dashboard_path, 'Back to dashboard'
+
+
 @files_bp.route('/view/<file_id>')
 def view_file_route(file_id):
     if not ObjectId.is_valid(file_id):
@@ -359,8 +376,9 @@ def view_file_route(file_id):
         return "File not found", 404
         
     proxy_link = url_for('files.proxy_file', file_id=file_id, _external=True)
+    back_url, back_label = _view_back_destination(get_user())
 
-    return render_template('view.html', file=file, direct_link=proxy_link)
+    return render_template('view.html', file=file, direct_link=proxy_link, back_url=back_url, back_label=back_label)
 
 
 @files_bp.route('/view/<file_id>/inc', methods=['POST'])

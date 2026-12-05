@@ -4,7 +4,7 @@
 {% set mime = file.mime_type or 'application/octet-stream' %}
 {% set kind = mime.split('/')[0] %}
 <div class="container viewer">
-  <a class="back-link" href="{{ url_for('files.index') }}">{{ icon('back', 16) }} Back to MediaNest</a>
+  <a class="back-link" href="{{ back_url }}">{{ icon('back', 16) }} {{ back_label }}</a>
   <header class="page-heading with-actions">
     <div class="viewer-name"><h1 title="{{ file.filename }}">{{ file.filename }}</h1><p>{{ format_size(file.size) }}{% if file.upload_date %} · Uploaded {{ file.upload_date.strftime('%b %d, %Y') }}{% endif %}</p></div>
     <a class="button primary" href="{{ direct_link }}" download="{{ file.filename }}">{{ icon('download', 18) }} Download file</a>

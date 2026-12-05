@@ -202,7 +202,8 @@ code, pre { font-family: ui-monospace, Consolas, monospace; }
 .site-header { position: sticky; top: 0; z-index: 5; border-bottom: 1px solid var(--line); background: var(--surface); }
 .header-inner { display: flex; align-items: center; gap: 18px; min-height: 72px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; flex: 0 0 auto; font-size: 1.32rem; font-weight: 840; letter-spacing: -.055em; }
-.brand-mark { width: 36px; height: 36px; display: grid; place-items: center; background: var(--violet); color: var(--on-accent); border-radius: 10px; }
+.brand-mark { width: 38px; height: 38px; display: block; object-fit: contain; flex: 0 0 auto; }
+:root[data-theme="dark"] .brand-mark { filter: brightness(1.25); }
 .site-nav, .site-links, .site-actions { display: flex; align-items: center; }
 .site-nav { flex: 1; justify-content: space-between; gap: 16px; }
 .site-links { gap: clamp(17px, 3vw, 35px); margin-inline: auto; }
