@@ -26,7 +26,7 @@ def dashboard():
     if not user:
         return redirect(url_for('auth.login'))
     
-    page = request.args.get('page', 1, type=int)
+    page = max(1, request.args.get('page', 1, type=int))
     per_page = 15
     skip = (page - 1) * per_page
     
@@ -41,13 +41,14 @@ def dashboard():
     used_storage = max(0, user.get('used_storage', 0))
     
     plan = PLANS.get(user.get('plan', 'free_reg'), PLANS['free_reg'])
-    storage_percentage = 0
-    if plan['total_storage'] and plan['total_storage'] != float('inf'):
-        storage_percentage = min(100, (used_storage / plan['total_storage']) * 100)
+    total_storage = plan.get('total_storage')
+    storage_percentage = None
+    if total_storage and total_storage != float('inf'):
+        storage_percentage = min(100, (used_storage / total_storage) * 100)
         
     return render_template('dashboard.html', files=files, used_storage=used_storage, 
-                           total_storage=plan['total_storage'], storage_percentage=storage_percentage, plan=plan,
-                           current_page=page, total_pages=total_pages)
+                           total_storage=total_storage, storage_percentage=storage_percentage,
+                           total_files=total_files, current_page=page, total_pages=total_pages)
 
 @files_bp.route('/upload', methods=['POST'])
 def upload_file():

@@ -1,0 +1,30 @@
+<input type="file" id="file-picker" hidden data-endpoint="{{ url_for('files.upload_file') }}" data-refresh="{{ 1 if workspace else 0 }}"{% if workspace and user.plan == 'premium' %} multiple{% endif %} accept=".png,.jpg,.jpeg,.gif,.webp,.svg,.mp4,.webm,.mov,.avi,.mkv,.mp3,.wav,.ogg,.m4a">
+<div class="drag-overlay" id="drag-overlay" hidden aria-hidden="true">
+  <div><span class="icon-tile">{{ icon('upload', 28) }}</span><strong>Drop your media to upload</strong></div>
+</div>
+<dialog id="upload-dialog" class="dialog" aria-label="File upload">
+  <div class="dialog-content">
+    <section id="upload-progress">
+      <span class="icon-tile">{{ icon('upload', 22) }}</span>
+      <h2 id="upload-stage">Uploading file</h2>
+      <p id="upload-filename"></p>
+      <progress id="upload-bar" max="100" value="0" aria-label="Upload progress"></progress>
+      <div class="progress-meta"><span id="upload-percent"></span><span id="upload-transfer"></span></div>
+      <div class="progress-meta"><span id="upload-speed"></span><span id="upload-eta"></span></div>
+      <p id="upload-parts" class="muted"></p>
+    </section>
+    <section id="upload-result" hidden>
+      <span class="icon-tile">{{ icon('file', 22) }}</span>
+      <h2 id="upload-result-title" aria-live="polite"></h2>
+      <p id="upload-result-summary"></p>
+      <div id="upload-share" hidden>
+        <label for="upload-link">Share link</label>
+        <div class="input-action"><input id="upload-link" type="url" readonly><button type="button" class="button" data-copy="upload-link">Copy</button></div>
+      </div>
+      <div class="dialog-actions">
+        <form method="dialog"><button class="button" id="upload-done">Done</button></form>
+        <a id="upload-preview" class="button primary" target="_blank" rel="noopener" hidden>Open preview {{ icon('arrow', 16) }}</a>
+      </div>
+    </section>
+  </div>
+</dialog>

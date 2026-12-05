@@ -1,407 +1,120 @@
-<!DOCTYPE html>
-<html lang="en" class="dark">
-
+{% from "icons.html" import icon %}
+{% set workspace = workspace|default(false) %}
+{% macro brand() %}
+<a class="brand" href="{{ url_for('files.index') }}"><span class="brand-mark">{{ icon('brand', 22) }}</span>MediaNest</a>
+{% endmacro %}
+{% macro nav_link(endpoint, label, glyph) %}
+<a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}>{{ icon(glyph, 18) }}{{ label }}</a>
+{% endmacro %}
+{% macro theme_picker() %}
+<details class="theme-picker">
+  <summary class="button icon-button" aria-label="Appearance" title="Appearance">
+    <span class="theme-light">{{ icon('sun', 19) }}</span>
+    <span class="theme-dark">{{ icon('moon', 19) }}</span>
+  </summary>
+  <fieldset class="panel theme-options">
+    <legend class="visually-hidden">Color theme</legend>
+    {% for theme, label, glyph in [('system', 'System', 'monitor'), ('light', 'Light', 'sun'), ('dark', 'Dark', 'moon')] %}
+    <label>
+      <input type="radio" name="color-theme" value="{{ theme }}"{% if theme == 'system' %} checked{% endif %}>
+      <span>{{ icon(glyph, 17) }} {{ label }}</span>
+    </label>
+    {% endfor %}
+  </fieldset>
+</details>
+{% endmacro %}
+<!doctype html>
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>MediaNest - Telegram Storage Backend</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
-
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-
-        ::-webkit-scrollbar-track {
-            background: #05070f;
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: #161e38;
-            border-radius: 3px;
-        }
-
-        ::-webkit-scrollbar-thumb:hover {
-            background: #00f5ff;
-        }
-
-        body {
-            font-family: 'Outfit', sans-serif;
-            background-color: #060814;
-            color: #f1f5f9;
-            overflow-x: hidden;
-        }
-
-        .cyber-grid {
-            background-image:
-                linear-gradient(to right, rgba(0, 245, 255, 0.015) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(0, 245, 255, 0.015) 1px, transparent 1px);
-            background-size: 40px 40px;
-        }
-
-        .gradient-mesh {
-            position: absolute;
-            width: 100%;
-            height: 100%;
-            top: 0;
-            left: 0;
-            z-index: 0;
-            pointer-events: none;
-            background-image:
-                radial-gradient(at 0% 0%, rgba(0, 245, 255, 0.08) 0px, transparent 50%),
-                radial-gradient(at 100% 0%, rgba(168, 85, 247, 0.1) 0px, transparent 50%),
-                radial-gradient(at 50% 100%, rgba(0, 255, 163, 0.06) 0px, transparent 50%);
-            opacity: 0.85;
-        }
-
-        .glow-text-cyan {
-            text-shadow: 0 0 10px rgba(0, 245, 255, 0.6), 0 0 20px rgba(0, 245, 255, 0.2);
-        }
-
-        .glow-text-purple {
-            text-shadow: 0 0 10px rgba(168, 85, 247, 0.6), 0 0 20px rgba(168, 85, 247, 0.2);
-        }
-
-        .glass-panel {
-            background: rgba(9, 12, 28, 0.65);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.04);
-        }
-
-        .hud-border {
-            border: 1px solid rgba(0, 245, 255, 0.15);
-        }
-
-        /* Tactical corner brackets */
-        .tactical-card {
-            position: relative;
-            background: rgba(9, 12, 28, 0.5);
-            backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.03);
-            border-top: 1px solid rgba(0, 245, 255, 0.15);
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .tactical-card::before,
-        .tactical-card::after {
-            content: '';
-            position: absolute;
-            width: 8px;
-            height: 8px;
-            border-color: rgba(0, 245, 255, 0.4);
-            border-style: solid;
-            pointer-events: none;
-            transition: all 0.3s ease;
-        }
-
-        .tactical-card::before {
-            top: -1px;
-            left: -1px;
-            border-width: 1px 0 0 1px;
-        }
-
-        .tactical-card::after {
-            bottom: -1px;
-            right: -1px;
-            border-width: 0 1px 1px 0;
-        }
-
-        .tactical-card:hover {
-            border-color: rgba(0, 245, 255, 0.3);
-            box-shadow: 0 0 25px rgba(0, 245, 255, 0.05);
-            transform: translateY(-2px);
-        }
-
-        .tactical-card:hover::before {
-            width: 16px;
-            height: 16px;
-            border-color: #00f5ff;
-        }
-
-        .tactical-card:hover::after {
-            width: 16px;
-            height: 16px;
-            border-color: #00f5ff;
-        }
-
-        /* Shimmer effect */
-        .shimmer-line {
-            position: relative;
-            overflow: hidden;
-        }
-
-        .shimmer-line::after {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: -100%;
-            width: 50%;
-            height: 100%;
-            background: linear-gradient(to right,
-                    transparent,
-                    rgba(0, 245, 255, 0.2),
-                    transparent);
-            transform: skewX(-25deg);
-            animation: shimmer 4s infinite;
-        }
-
-        @keyframes shimmer {
-            0% {
-                left: -150%;
-            }
-
-            50% {
-                left: 150%;
-            }
-
-            100% {
-                left: 150%;
-            }
-        }
-    </style>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Outfit', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
-                    },
-                    colors: {
-                        cyber: {
-                            bg: '#060814',
-                            card: '#0a0d20',
-                            cyan: '#00f5ff',
-                            teal: '#00ffa3',
-                            blue: '#2979ff',
-                            purple: '#a855f7',
-                            magenta: '#ec4899',
-                            dark: '#03050c',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="theme-color" content="#faf9fd">
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+  <title>{% block title %}MediaNest{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='medianest.svg') }}" type="image/svg+xml">
+  <link rel="preload" href="{{ url_for('static', filename='fonts/figtree-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  {% block head %}{% endblock %}
 </head>
-
-<body class="antialiased min-h-screen relative bg-cyber-bg cyber-grid">
-
-    <div class="gradient-mesh"></div>
-    <nav class="fixed top-4 left-1/2 -translate-x-1/2 w-[92%] max-w-7xl z-50 transition-all duration-300 rounded-2xl glass-panel border border-white/5"
-        id="navbar">
-        <div class="px-6 sm:px-8">
-            <div class="flex items-center justify-between h-16">
-                <div class="flex items-center">
-                    <a href="/"
-                        class="flex items-center gap-2.5 font-bold tracking-tighter text-xl text-white group select-none">
-                        <div
-                            class="relative w-8 h-8 flex items-center justify-center bg-gradient-to-tr from-cyber-blue to-cyber-cyan rounded-lg overflow-hidden group-hover:scale-105 transition-all">
-                            <span class="text-xs font-mono font-bold text-cyber-dark z-10">M</span>
-                            <div class="absolute inset-px bg-cyber-dark rounded-[7px] flex items-center justify-center">
-                                <svg class="w-4 h-4 text-cyber-cyan group-hover:rotate-12 transition-transform"
-                                    fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
-                                        d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-                                </svg>
-                            </div>
-                        </div>
-                        <span class="tracking-wide">Media<span
-                                class="text-cyber-cyan group-hover:text-cyber-teal transition-colors">Nest</span></span>
-                    </a>
-                </div>
-
-                <div class="hidden md:flex items-center space-x-6">
-                    <a href="/#features"
-                        class="text-slate-300 hover:text-cyber-cyan transition-colors text-sm font-medium">Features</a>
-                    <a href="/#pricing"
-                        class="text-slate-300 hover:text-cyber-cyan transition-colors text-sm font-medium">Pricing</a>
-                    {% if user %}
-                    <a href="/developers"
-                        class="text-slate-300 hover:text-cyber-cyan transition-colors text-sm font-medium flex items-center gap-1.5 font-mono text-[13px] border border-cyber-cyan/10 px-2 py-0.5 rounded bg-cyber-cyan/5">
-                        <span class="w-1.5 h-1.5 rounded-full bg-cyber-cyan animate-pulse"></span>API
-                    </a>
-                    <a href="/dashboard"
-                        class="text-slate-300 hover:text-cyber-cyan transition-colors text-sm font-medium">Dashboard</a>
-                    {% if user.role == 'admin' %}
-                    <a href="/admin"
-                        class="text-yellow-400 hover:text-yellow-300 transition-colors text-sm font-medium">Admin</a>
-                    {% endif %}
-                    <button onclick="showLogoutConfirm()"
-                        class="bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 px-4 py-1.5 rounded-full text-xs font-semibold transition-all border border-red-500/20">
-                        Logout
-                    </button>
-                    {% else %}
-                    <a href="/login"
-                        class="relative group overflow-hidden px-6 py-2 rounded-xl text-sm font-bold text-cyber-dark bg-cyber-cyan shadow-lg shadow-cyber-cyan/20 hover:shadow-cyber-cyan/40 transition-all hover:scale-[1.02]">
-                        <span class="relative z-10">Get Started</span>
-                    </a>
-                    {% endif %}
-                </div>
-
-                <div class="flex md:hidden">
-                    <button type="button" onclick="toggleMobileMenu()"
-                        class="inline-flex items-center justify-center p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 focus:outline-none transition-colors"
-                        id="mobile-menu-btn">
-                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" id="hamburger-icon">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M4 6h16M4 12h16M4 18h16" />
-                        </svg>
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <div class="hidden md:hidden border-t border-white/5 bg-cyber-card/95 backdrop-blur-xl rounded-b-2xl overflow-hidden transition-all duration-300"
-            id="mobile-menu">
-            <div class="px-4 py-4 space-y-3">
-                <a href="/#features"
-                    class="block text-slate-300 hover:text-cyber-cyan px-3 py-2 rounded-xl text-sm font-medium hover:bg-white/5 transition-colors">Features</a>
-                <a href="/#pricing"
-                    class="block text-slate-300 hover:text-cyber-cyan px-3 py-2 rounded-xl text-sm font-medium hover:bg-white/5 transition-colors">Pricing</a>
-                {% if user %}
-                <a href="/developers"
-                    class="block text-slate-300 hover:text-cyber-cyan px-3 py-2 rounded-xl text-sm font-medium font-mono hover:bg-white/5 transition-colors">API
-                    Docs</a>
-                <a href="/dashboard"
-                    class="block text-slate-300 hover:text-cyber-cyan px-3 py-2 rounded-xl text-sm font-medium hover:bg-white/5 transition-colors">Dashboard</a>
-                {% if user.role == 'admin' %}
-                <a href="/admin"
-                    class="block text-yellow-400 hover:text-yellow-300 px-3 py-2 rounded-xl text-sm font-medium hover:bg-white/5 transition-colors">Admin
-                    Dashboard</a>
-                {% endif %}
-                <button onclick="showLogoutConfirm()"
-                    class="w-full text-left text-red-400 hover:text-red-300 px-3 py-2 rounded-xl text-sm font-medium hover:bg-red-500/10 transition-colors">
-                    Logout
-                </button>
-                {% else %}
-                <a href="/login"
-                    class="block text-center bg-cyber-cyan text-cyber-dark py-2.5 rounded-xl text-sm font-bold shadow-lg shadow-cyber-cyan/15 hover:bg-cyber-teal transition-all">
-                    Get Started
-                </a>
-                {% endif %}
-            </div>
-        </div>
+<body class="{{ 'workspace' if workspace else 'public-site' }}">
+<a class="skip-link" href="#main">Skip to content</a>
+{% if workspace %}
+<header class="workspace-header">
+  <div class="workspace-mobile-brand">{{ brand() }}</div>
+  {{ theme_picker() }}
+  <button class="button icon-button workspace-menu" type="button" data-menu-button="workspace-nav" aria-controls="workspace-nav" aria-expanded="false" aria-label="Toggle workspace navigation">{{ icon('menu') }}</button>
+</header>
+<aside class="sidebar" id="workspace-nav">
+  <div class="sidebar-brand">{{ brand() }}</div>
+  <nav class="workspace-links" aria-label="Workspace">
+    <span class="nav-heading">Workspace</span>
+    {{ nav_link('files.dashboard', 'My files', 'folder') }}
+    {{ nav_link('api.developers', 'Developer API', 'code') }}
+    {{ nav_link('billing.billing', 'Plans & billing', 'card') }}
+    {% if user.role == 'admin' %}{{ nav_link('files.admin_panel', 'Admin', 'shield') }}{% endif %}
+  </nav>
+  <div class="sidebar-bottom">
+    <a class="home-link" href="{{ url_for('files.index') }}">{{ icon('back', 16) }} Back to website</a>
+    <div class="account">
+      <span class="avatar">{{ (user.name or user.phone or 'M')[:1]|upper }}</span>
+      <div><strong>{{ user.name or 'My account' }}</strong><small>{{ 'Premium plan' if user.plan == 'premium' else 'Member plan' }}</small></div>
+      <button type="button" class="button icon-button" data-open-dialog="logout-dialog" aria-label="Log out" title="Log out">{{ icon('logout', 17) }}</button>
+    </div>
+  </div>
+</aside>
+{% else %}
+<header class="site-header">
+  <div class="container header-inner">
+    {{ brand() }}
+    <button class="button icon-button public-menu" type="button" data-menu-button="site-nav" aria-controls="site-nav" aria-expanded="false" aria-label="Toggle navigation">{{ icon('menu') }}</button>
+    <nav class="site-nav" id="site-nav" aria-label="Main navigation">
+      <div class="site-links">
+        <a href="{{ url_for('files.index') }}#features">Features</a>
+        <a href="{{ url_for('files.index') }}#how-it-works">How it works</a>
+        <a href="{{ url_for('files.index') }}#pricing">Pricing</a>
+      </div>
+      <div class="site-actions">
+        {% if user %}
+        <a class="button primary" href="{{ url_for('files.dashboard') }}">Workspace {{ icon('arrow', 16) }}</a>
+        {% else %}
+        <a class="button quiet" href="{{ url_for('auth.login_existing') }}">Log in</a>
+        <a class="button primary" href="{{ url_for('auth.login') }}">Get started {{ icon('arrow', 16) }}</a>
+        {% endif %}
+      </div>
     </nav>
-
-    <!-- Main Container -->
-    <main class="pt-28 min-h-screen relative z-10">
-        {% block content %}{% endblock %}
-
-        <div id="logout-modal" class="fixed inset-0 z-[200] hidden items-center justify-center px-4">
-            <div class="absolute inset-0 bg-cyber-dark/80 backdrop-blur-md" onclick="hideLogoutConfirm()"></div>
-            <div class="relative w-full max-w-sm glass-panel hud-border p-6 rounded-2xl shadow-2xl transform transition-all duration-300 scale-95 opacity-0 text-center"
-                id="logout-modal-content">
-                <div
-                    class="mx-auto flex items-center justify-center h-14 w-14 rounded-2xl bg-red-500/10 border border-red-500/20 mb-5">
-                    <svg class="h-6 w-6 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                    </svg>
-                </div>
-                <h3 class="text-lg font-bold text-white mb-2">Confirm Logout</h3>
-                <p class="text-sm text-slate-400 mb-6">Are you sure you want to log out?</p>
-                <div class="flex gap-3">
-                    <button onclick="hideLogoutConfirm()"
-                        class="flex-1 py-2.5 bg-white/5 hover:bg-white/10 text-white text-xs font-semibold rounded-xl border border-white/5 transition-all">
-                        Cancel
-                    </button>
-                    <a href="/logout"
-                        class="flex-1 py-2.5 bg-red-500 hover:bg-red-600 text-white text-xs font-semibold rounded-xl transition-all shadow-lg shadow-red-500/20 text-center flex items-center justify-center">
-                        Logout
-                    </a>
-                </div>
-            </div>
-        </div>
-    </main>
-
-    <!-- Footer -->
-    <footer class="border-t border-white/5 bg-cyber-dark/30 mt-20 relative z-10 py-10">
-        <div class="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <p class="text-slate-500 text-xs font-mono">
-                &copy; 2026 MediaNest. File hosting powered by Telegram.
-            </p>
-            <div class="flex items-center gap-6 text-[11px] font-mono text-slate-500">
-                <span class="flex items-center gap-1.5"><span
-                        class="w-1.5 h-1.5 rounded-full bg-cyber-teal"></span>Telegram Storage</span>
-                <span class="flex items-center gap-1.5"><span
-                        class="w-1.5 h-1.5 rounded-full bg-cyber-cyan"></span>Parallel File Chunking</span>
-            </div>
-        </div>
-    </footer>
-
-    <script>
-        const lenis = new Lenis({
-            duration: 1.2,
-            easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t))
-        })
-        function raf(time) {
-            lenis.raf(time)
-            requestAnimationFrame(raf)
-        }
-        requestAnimationFrame(raf);
-
-        const navbar = document.getElementById('navbar');
-        window.addEventListener('scroll', () => {
-            if (window.scrollY > 40) {
-                navbar.classList.add('shadow-xl', 'bg-cyber-card/85', 'backdrop-blur-xl');
-                navbar.classList.remove('bg-white/5');
-            } else {
-                navbar.classList.remove('shadow-xl', 'bg-cyber-card/85', 'backdrop-blur-xl');
-                navbar.classList.add('bg-white/5');
-            }
-        });
-
-        function showLogoutConfirm() {
-            const modal = document.getElementById('logout-modal');
-            const content = document.getElementById('logout-modal-content');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            setTimeout(() => {
-                content.classList.remove('scale-95', 'opacity-0');
-                content.classList.add('scale-100', 'opacity-100');
-            }, 50);
-        }
-
-        function hideLogoutConfirm() {
-            const modal = document.getElementById('logout-modal');
-            const content = document.getElementById('logout-modal-content');
-            content.classList.remove('scale-100', 'opacity-100');
-            content.classList.add('scale-95', 'opacity-0');
-            setTimeout(() => {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-            }, 300);
-        }
-
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') hideLogoutConfirm();
-        });
-
-        function toggleMobileMenu() {
-            const menu = document.getElementById('mobile-menu');
-            const icon = document.getElementById('hamburger-icon');
-            const isHidden = menu.classList.contains('hidden');
-
-            if (isHidden) {
-                menu.classList.remove('hidden');
-                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />';
-            } else {
-                menu.classList.add('hidden');
-                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />';
-            }
-        }
-    </script>
-    {% block scripts %}{% endblock %}
+    {{ theme_picker() }}
+  </div>
+</header>
+{% endif %}
+<main id="main" class="main-content">
+  {% block content %}{% endblock %}
+</main>
+{% if not workspace %}
+<footer class="site-footer">
+  <div class="container footer-inner">
+    {{ brand() }}
+    <small>© 2026 MediaNest</small>
+    <nav aria-label="Footer">
+      <a href="{{ url_for('files.index') }}#features">Features</a>
+      <a href="{{ url_for('files.index') }}#pricing">Pricing</a>
+      {% if user %}<a href="{{ url_for('api.developers') }}">Developer API</a>{% endif %}
+    </nav>
+  </div>
+</footer>
+{% endif %}
+{% if workspace %}
+<dialog id="logout-dialog" class="dialog" aria-labelledby="logout-title">
+  <form method="dialog" class="dialog-content">
+    <span class="icon-tile">{{ icon('logout') }}</span>
+    <h2 id="logout-title">Log out?</h2>
+    <p>You’ll need to sign in again to access your workspace.</p>
+    <div class="dialog-actions"><button class="button" autofocus>Cancel</button><a class="button primary" href="{{ url_for('auth.logout') }}">Log out</a></div>
+  </form>
+</dialog>
+{% endif %}
+<p class="toast" id="toast" role="status"></p>
+{% block scripts %}{% endblock %}
 </body>
-
 </html>

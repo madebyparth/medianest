@@ -1,220 +1,67 @@
 {% extends "base.html" %}
-
+{% set workspace = true %}
+{% block title %}Developer API · MediaNest{% endblock %}
 {% block content %}
-<div class="min-h-screen py-10 px-4 sm:px-6 relative">
-    <div class="max-w-4xl mx-auto space-y-8">
-
-        <!-- Header -->
-        <div class="space-y-1.5">
-            <span class="text-xs font-mono text-cyber-cyan uppercase tracking-widest font-bold">Developer API</span>
-            <h1 class="text-3xl font-extrabold text-white">API Integration</h1>
-            <p class="text-slate-400 text-xs font-light max-w-xl">Integrate MediaNest storage directly into your applications using the developer API.</p>
+{% set endpoints = [
+  ('upload', 'POST', '/api/v1/upload', url_for('api.api_upload', _external=True), 'Upload a file', 'Send the file in the multipart form field named file.'),
+  ('list', 'GET', '/api/v1/list', url_for('api.api_list_files', _external=True) ~ '?limit=10', 'List files', 'Retrieve your most recent uploads. Use limit and skip to control pagination.'),
+  ('file', 'GET', '/api/v1/files/<file_id>', url_for('api.api_get_file', file_id='FILE_ID', _external=True), 'Get file details', 'Retrieve metadata and links for one of your files.'),
+  ('account', 'GET', '/api/v1/me', url_for('api.api_get_user_info', _external=True), 'Get account details', 'Retrieve your plan, quota, and storage information.'),
+  ('delete', 'DELETE', '/api/v1/delete/<file_id>', url_for('api.api_delete_file', file_id='FILE_ID', _external=True), 'Delete a file', 'Permanently remove a file from your library.')
+] %}
+<div class="workspace-content">
+  <header class="page-heading"><h1>Developer API</h1><p>Upload and manage MediaNest files directly from your application.</p></header>
+  <section class="panel key-panel">
+    <div class="overview-top"><span class="icon-tile">{{ icon('key', 21) }}</span><h2>API key</h2></div>
+    <p>Send your key in the <code>x-api-key</code> header with every request. Keep it private.</p>
+    <div class="key-tools">
+      <div class="input-action"><input id="api-key" type="password" aria-label="API key" readonly value="{{ api_key or '' }}" placeholder="No API key generated"><button type="button" class="button" id="show-key" aria-pressed="false">Show</button><button type="button" class="button" id="copy-key">Copy</button></div>
+      <button class="button" type="button" data-open-dialog="regenerate-dialog">Regenerate key</button>
+    </div>
+  </section>
+  <div class="docs-layout">
+    <nav class="panel docs-nav" aria-label="API endpoints">
+      <h2>Endpoints</h2>
+      {% for id, method, path, url, title, description in endpoints %}<a href="#{{ id }}">{{ title }} {{ icon('chevron', 15) }}</a>{% endfor %}
+    </nav>
+    <div class="endpoint-list">
+      {% for id, method, path, url, title, description in endpoints %}
+      <article class="panel endpoint" id="{{ id }}">
+        <div class="endpoint-path"><span class="method" data-method="{{ method }}">{{ method }}</span><code>{{ path }}</code></div>
+        <h2>{{ title }}</h2><p>{{ description }}</p>
+        <div class="code-block">
+          <div><span>cURL</span><button type="button" class="button" data-copy="curl-{{ id }}">Copy</button></div>
+          <pre><code id="curl-{{ id }}">curl{% if method != 'GET' %} -X {{ method }}{% endif %} '{{ url }}' \
+  -H 'x-api-key: YOUR_API_KEY'{% if id == 'upload' %} \
+  -F 'file=@/path/to/media.png'{% endif %}</code></pre>
         </div>
-
-        <!-- API Key Manager Box -->
-        <div class="tactical-card rounded-2xl p-6 shadow-xl relative overflow-hidden bg-cyber-card/40">
-            <div class="flex items-center justify-between mb-4">
-                <h2 class="text-xs font-mono text-white font-bold uppercase tracking-wider">API Key</h2>
-                <span class="px-2 py-0.5 rounded bg-cyber-cyan/5 border border-cyber-cyan/15 text-cyber-cyan font-mono text-[9px] animate-pulse">ACTIVE</span>
-            </div>
-
-            <!-- Terminal-like box for API Key -->
-            <div class="bg-cyber-dark/60 rounded-xl p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 border border-white/5 font-mono text-xs">
-                <code id="api-key-code" class="text-cyber-cyan font-bold break-all blur-sm transition-all duration-300 select-none tracking-tight">
-                    {{ api_key }}
-                </code>
-                <div class="flex items-center gap-3.5 sm:self-center">
-                    <button onclick="toggleKey()" class="text-slate-400 hover:text-white font-bold transition-colors" id="toggle-btn">
-                        Show
-                    </button>
-                    <span class="text-slate-700 font-bold select-none">|</span>
-                    <button onclick="copyKey()" class="text-slate-400 hover:text-white font-bold transition-colors" id="copy-btn">
-                        Copy
-                    </button>
-                    <span class="text-slate-700 font-bold select-none">|</span>
-                    <button onclick="regenerateKey()" class="text-red-400 hover:text-red-300 font-bold transition-colors">
-                        Regenerate
-                    </button>
-                </div>
-            </div>
-            
-            <p class="mt-3.5 text-[10px] text-slate-500 font-mono flex items-center gap-1.5">
-                <span class="text-yellow-500">⚠️ WARNING:</span> Keep this key confidential. Regenerate it if it is exposed.
-            </p>
-        </div>
-
-        <!-- Endpoints Documentation -->
-        <div class="space-y-6">
-            <div class="border-b border-white/5 pb-2">
-                <h2 class="text-sm font-mono text-slate-400 font-bold uppercase tracking-wider">API Documentation</h2>
-            </div>
-
-            <!-- Endpoints Loop -->
-            <div class="space-y-8">
-                
-                <!-- Upload Endpoint -->
-                <div class="space-y-3">
-                    <div class="flex items-center gap-3">
-                        <span class="bg-cyber-cyan text-cyber-dark px-2 py-0.5 rounded text-[10px] font-bold font-mono uppercase">POST</span>
-                        <code class="text-white font-mono text-sm tracking-tight">/api/v1/upload</code>
-                    </div>
-                    <p class="text-slate-400 text-xs font-light">Upload a file to your storage. Files are split into chunks and uploaded in parallel.</p>
-
-                    <!-- Terminal Code Editor -->
-                    <div class="bg-cyber-dark/60 rounded-xl border border-white/5 overflow-hidden">
-                        <div class="bg-white/[0.02] px-4 py-2 border-b border-white/5 flex items-center justify-between text-[9px] font-mono text-slate-500">
-                            <span>CURL COMMAND</span>
-                            <span>x-api-key required</span>
-                        </div>
-                        <pre class="p-4 text-xs font-mono text-slate-300 overflow-x-auto select-all"><code>curl -X POST {{ url_for('api.api_upload', _external=True) }} \
-  -H "x-api-key: YOUR_API_KEY" \
-  -F "file=@/path/to/media.png"</code></pre>
-                    </div>
-
-                    <h4 class="text-[10px] font-mono text-slate-500 uppercase tracking-wider">Response</h4>
-                    <div class="bg-cyber-dark/40 rounded-xl p-4 border border-white/5 font-mono text-[11px] text-cyber-teal overflow-x-auto">
-                        <pre><code>{
+        {% if id == 'upload' %}
+        <details class="response-example"><summary>Example response</summary>
+          <pre><code>{
   "success": true,
   "file": {
     "id": "65cd...",
     "name": "media.png",
     "size": 1024,
-    "url": "https://medianest.net/view/65cd...",
-    "download_url": "https://medianest.net/proxy/65cd..."
+    "url": "{{ url_for('files.view_file_route', file_id='FILE_ID', _external=True) }}",
+    "download_url": "{{ url_for('files.proxy_file', file_id='FILE_ID', _external=True) }}"
   }
 }</code></pre>
-                    </div>
-                </div>
-
-                <hr class="border-white/5">
-
-                <!-- List Endpoint -->
-                <div class="space-y-3">
-                    <div class="flex items-center gap-3">
-                        <span class="bg-cyber-teal text-cyber-dark px-2 py-0.5 rounded text-[10px] font-bold font-mono uppercase">GET</span>
-                        <code class="text-white font-mono text-sm tracking-tight">/api/v1/list</code>
-                    </div>
-                    <p class="text-slate-400 text-xs font-light">Retrieve a list of your uploaded files.</p>
-
-                    <div class="bg-cyber-dark/60 rounded-xl border border-white/5 overflow-hidden">
-                        <div class="bg-white/[0.02] px-4 py-2 border-b border-white/5 flex items-center justify-between text-[9px] font-mono text-slate-500">
-                            <span>CURL REQUEST</span>
-                        </div>
-                        <pre class="p-4 text-xs font-mono text-slate-300 overflow-x-auto select-all"><code>curl {{ url_for('api.api_list_files', _external=True) }}?limit=10 \
-  -H "x-api-key: YOUR_API_KEY"</code></pre>
-                    </div>
-                </div>
-
-                <hr class="border-white/5">
-
-                <!-- Get Details -->
-                <div class="space-y-3">
-                    <div class="flex items-center gap-3">
-                        <span class="bg-cyber-teal text-cyber-dark px-2 py-0.5 rounded text-[10px] font-bold font-mono uppercase">GET</span>
-                        <code class="text-white font-mono text-sm tracking-tight">/api/v1/files/&lt;file_id&gt;</code>
-                    </div>
-                    <p class="text-slate-400 text-xs font-light">Get details and status of a specific file.</p>
-
-                    <div class="bg-cyber-dark/60 rounded-xl border border-white/5 overflow-hidden">
-                        <div class="bg-white/[0.02] px-4 py-2 border-b border-white/5 flex items-center justify-between text-[9px] font-mono text-slate-500">
-                            <span>CURL REQUEST</span>
-                        </div>
-                        <pre class="p-4 text-xs font-mono text-slate-300 overflow-x-auto select-all"><code>curl {{ url_for('api.api_get_file', file_id='FILE_ID', _external=True) }} \
-  -H "x-api-key: YOUR_API_KEY"</code></pre>
-                    </div>
-                </div>
-
-                <hr class="border-white/5">
-
-                <!-- Get Profile Info -->
-                <div class="space-y-3">
-                    <div class="flex items-center gap-3">
-                        <span class="bg-cyber-teal text-cyber-dark px-2 py-0.5 rounded text-[10px] font-bold font-mono uppercase">GET</span>
-                        <code class="text-white font-mono text-sm tracking-tight">/api/v1/me</code>
-                    </div>
-                    <p class="text-slate-400 text-xs font-light">Get user account details and storage usage.</p>
-
-                    <div class="bg-cyber-dark/60 rounded-xl border border-white/5 overflow-hidden">
-                        <div class="bg-white/[0.02] px-4 py-2 border-b border-white/5 flex items-center justify-between text-[9px] font-mono text-slate-500">
-                            <span>CURL REQUEST</span>
-                        </div>
-                        <pre class="p-4 text-xs font-mono text-slate-300 overflow-x-auto select-all"><code>curl {{ url_for('api.api_get_user_info', _external=True) }} \
-  -H "x-api-key: YOUR_API_KEY"</code></pre>
-                    </div>
-                </div>
-
-                <hr class="border-white/5">
-
-                <!-- Delete Endpoint -->
-                <div class="space-y-3">
-                    <div class="flex items-center gap-3">
-                        <span class="bg-red-500 text-white px-2 py-0.5 rounded text-[10px] font-bold font-mono uppercase">DELETE</span>
-                        <code class="text-white font-mono text-sm tracking-tight">/api/v1/delete/&lt;file_id&gt;</code>
-                    </div>
-                    <p class="text-slate-400 text-xs font-light">Permanently delete a file from Telegram and MongoDB.</p>
-
-                    <div class="bg-cyber-dark/60 rounded-xl border border-white/5 overflow-hidden">
-                        <div class="bg-white/[0.02] px-4 py-2 border-b border-white/5 flex items-center justify-between text-[9px] font-mono text-slate-500">
-                            <span>CURL REQUEST</span>
-                        </div>
-                        <pre class="p-4 text-xs font-mono text-slate-300 overflow-x-auto select-all"><code>curl -X DELETE {{ url_for('api.api_delete_file', file_id='FILE_ID', _external=True) }} \
-  -H "x-api-key: YOUR_API_KEY"</code></pre>
-                    </div>
-                </div>
-
-            </div>
-        </div>
+        </details>
+        {% endif %}
+      </article>
+      {% endfor %}
     </div>
+  </div>
 </div>
-
-<script>
-    function toggleKey() {
-        const el = document.getElementById('api-key-code');
-        const btn = document.getElementById('toggle-btn');
-        if (el.classList.contains('blur-sm')) {
-            el.classList.remove('blur-sm');
-            el.classList.remove('select-none');
-            btn.innerText = "Hide";
-        } else {
-            el.classList.add('blur-sm');
-            el.classList.add('select-none');
-            btn.innerText = "Show";
-        }
-    }
-
-    function copyKey() {
-        const key = document.getElementById('api-key-code').innerText.trim();
-        const btn = document.getElementById('copy-btn');
-        navigator.clipboard.writeText(key).then(() => {
-            const originalText = btn.innerText;
-            btn.innerText = "COPIED";
-            btn.classList.add('text-cyber-teal');
-            setTimeout(() => {
-                btn.innerText = originalText;
-                btn.classList.remove('text-cyber-teal');
-            }, 2000);
-        });
-    }
-
-    function regenerateKey() {
-        if (!confirm("Are you sure? All applications using this API key will stop working immediately.")) return;
-
-        fetch('/api/regenerate-key', { 
-            method: 'POST',
-            headers: { 'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').getAttribute('content') }
-        })
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
-                    document.getElementById('api-key-code').innerText = data.api_key;
-                    // Reset show states
-                    const el = document.getElementById('api-key-code');
-                    const btn = document.getElementById('toggle-btn');
-                    el.classList.add('blur-sm', 'select-none');
-                    btn.innerText = "Show";
-                    alert("API key regenerated successfully. Please update your applications.");
-                }
-            });
-    }
-</script>
+<dialog class="dialog" id="regenerate-dialog" aria-labelledby="regenerate-title">
+  <form method="dialog" class="dialog-content">
+    <span class="icon-tile">{{ icon('key', 22) }}</span>
+    <h2 id="regenerate-title">Regenerate API key?</h2>
+    <p>Your current key will stop working immediately. Update any applications that use it.</p>
+    <p id="regenerate-error" class="error-text" role="alert"></p>
+    <div class="dialog-actions"><button class="button" value="cancel" autofocus>Cancel</button><button type="button" class="button primary" id="regenerate-key" data-endpoint="{{ url_for('api.regenerate_api_key') }}">Regenerate key</button></div>
+  </form>
+</dialog>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='developers.js') }}" defer></script>{% endblock %}

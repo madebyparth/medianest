@@ -1,123 +1,31 @@
 {% extends "base.html" %}
-
+{% set workspace = true %}
+{% block title %}Admin · MediaNest{% endblock %}
 {% block content %}
-<div class="min-h-screen py-10 px-4 sm:px-6 relative">
-    <div class="max-w-7xl mx-auto space-y-8">
-
-        <!-- Header -->
-        <div class="space-y-1">
-            <span class="text-xs font-mono text-yellow-500 uppercase tracking-widest font-bold">Admin Console</span>
-            <h1 class="text-3xl font-extrabold text-white">Admin Dashboard</h1>
-            <p class="text-xs text-slate-400 font-mono">System statistics, storage usage, and file logs.</p>
-        </div>
-
-        <!-- Metrics Overview Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div class="glass-panel p-6 rounded-2xl border border-white/5 space-y-2">
-                <h3 class="text-slate-400 text-xs font-mono uppercase tracking-wider">Total Users</h3>
-                <p class="text-3xl font-extrabold text-white font-mono tracking-tight">{{ stats.users }}</p>
-                <div class="w-full bg-white/5 h-1 rounded-full overflow-hidden mt-2">
-                    <div class="bg-cyber-cyan h-full rounded-full" style="width: 70%"></div>
-                </div>
-            </div>
-            
-            <div class="glass-panel p-6 rounded-2xl border border-white/5 space-y-2">
-                <h3 class="text-slate-400 text-xs font-mono uppercase tracking-wider">Total Files</h3>
-                <p class="text-3xl font-extrabold text-white font-mono tracking-tight">{{ stats.files }}</p>
-                <div class="w-full bg-white/5 h-1 rounded-full overflow-hidden mt-2">
-                    <div class="bg-cyber-teal h-full rounded-full" style="width: 85%"></div>
-                </div>
-            </div>
-
-            <div class="glass-panel p-6 rounded-2xl border border-white/5 space-y-2">
-                <h3 class="text-slate-400 text-xs font-mono uppercase tracking-wider">Total Storage Used</h3>
-                <p class="text-3xl font-extrabold text-white font-mono tracking-tight">{{ format_size(stats.storage) }}</p>
-                <div class="w-full bg-white/5 h-1 rounded-full overflow-hidden mt-2">
-                    <div class="bg-cyber-blue h-full rounded-full" style="width: 60%"></div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Recent Uploads Table -->
-        <div class="glass-panel rounded-2xl border border-white/5 overflow-hidden">
-            <div class="px-6 py-4 border-b border-white/5 bg-white/[0.01]">
-                <h2 class="text-xs font-mono text-slate-400 font-bold uppercase tracking-wider">Recent Uploads</h2>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-white/5 font-mono text-xs">
-                    <thead class="bg-cyber-dark/40 text-slate-500">
-                        <tr>
-                            <th class="px-6 py-3.5 text-left font-bold uppercase tracking-wider">File Name</th>
-                            <th class="px-6 py-3.5 text-left font-bold uppercase tracking-wider">User</th>
-                            <th class="px-6 py-3.5 text-left font-bold uppercase tracking-wider">Size</th>
-                            <th class="px-6 py-3.5 text-left font-bold uppercase tracking-wider">Timestamp</th>
-                            <th class="px-6 py-3.5 text-right font-bold uppercase tracking-wider">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-white/5 text-slate-300">
-                        {% for file in recent_files %}
-                        <tr class="hover:bg-white/[0.01] transition-colors">
-                            <td class="px-6 py-4 whitespace-nowrap text-white font-bold max-w-xs truncate">
-                                <a href="/view/{{ file._id }}" target="_blank" class="hover:text-cyber-cyan transition-colors">{{ file.filename }}</a>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-slate-400">
-                                {{ file.user_name or 'Anonymous' }}
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-slate-400">
-                                {{ format_size(file.size) }}
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-slate-500">
-                                {{ file.upload_date.strftime('%Y-%m-%d %H:%M') }}
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-xs">
-                                <button onclick="deleteFileAdmin('{{ file._id }}', this)"
-                                    class="text-red-400 hover:text-red-300 font-bold tracking-wide uppercase transition-transform hover:scale-105">Delete</button>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-    </div>
+<div class="workspace-content">
+  <header class="page-heading"><h1>Admin</h1><p>Review usage and manage recent uploads across MediaNest.</p></header>
+  <div class="overview-grid">
+    {% for glyph, caption, value in [('users', 'Total users', stats.users), ('folder', 'Total files', stats.files), ('storage', 'Storage used', format_size(stats.storage))] %}
+    <section class="panel overview-card"><div class="overview-top"><span class="icon-tile">{{ icon(glyph, 20) }}</span><h2>{{ caption }}</h2></div><strong class="metric">{{ value }}</strong></section>
+    {% endfor %}
+  </div>
+  <section class="panel table-panel" aria-labelledby="recent-title">
+    <div class="panel-heading"><div><h2 id="recent-title">Recent uploads</h2><p>The latest files across all accounts.</p></div></div>
+    {% if recent_files %}
+    <div class="table-scroll"><table class="file-table">
+      <thead><tr><th scope="col">File</th><th scope="col">Uploaded by</th><th scope="col">Size</th><th scope="col">Uploaded</th><th scope="col">Actions</th></tr></thead>
+      <tbody>{% for file in recent_files %}
+        <tr>
+          <td><div class="file-identity"><span class="file-icon">{{ icon('file', 19) }}</span><a class="file-name" href="{{ url_for('files.view_file_route', file_id=file._id) }}" title="{{ file.filename }}">{{ file.filename }}</a></div></td>
+          <td>{{ file.user_name or 'Anonymous' }}</td>
+          <td>{{ format_size(file.size) }}</td>
+          <td>{{ file.upload_date.strftime('%b %d, %Y · %H:%M') if file.upload_date else '—' }}</td>
+          <td><button class="button icon-button destructive" type="button" data-delete-file="{{ url_for('files.delete_file', file_id=file._id) }}" data-file-name="{{ file.filename }}" aria-label="Delete {{ file.filename }}" title="Delete">{{ icon('trash', 18) }}</button></td>
+        </tr>
+      {% endfor %}</tbody>
+    </table></div>
+    {% else %}<div class="empty-state"><span class="icon-tile">{{ icon('folder', 24) }}</span><h3>No uploads yet</h3><p>Files will appear here as people upload them.</p></div>{% endif %}
+  </section>
 </div>
-
-<script>
-    function deleteFileAdmin(fileId, btn) {
-        if (!confirm('Are you sure you want to permanently delete this file? This will delete all chunks from Telegram.')) return;
-
-        const row = btn.closest('tr');
-        row.style.opacity = '0.4';
-        btn.innerText = 'DELETING...';
-        btn.disabled = true;
-
-        fetch(`/delete/${fileId}`, {
-            method: 'POST',
-            headers: {
-                'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-            }
-        })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    row.style.transition = 'all 0.5s cubic-bezier(0.4, 0, 0.2, 1)';
-                    row.style.transform = 'translateX(80px)';
-                    row.style.opacity = '0';
-                    setTimeout(() => row.remove(), 500);
-                } else {
-                    alert(data.error || 'Failed to delete file.');
-                    row.style.opacity = '1';
-                    btn.innerText = 'Delete';
-                    btn.disabled = false;
-                }
-            })
-            .catch(() => {
-                alert('Connection failure.');
-                row.style.opacity = '1';
-                btn.innerText = 'Delete';
-                btn.disabled = false;
-            });
-    }
-</script>
+{% include "delete_dialog.html" %}
 {% endblock %}

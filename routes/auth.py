@@ -16,11 +16,13 @@ def login():
     if request.method == 'POST':
         phone = request.form.get('phone')
         country = request.form.get('country', '+91')
+        intent = request.form.get('intent')
+        template = 'login_existing.html' if intent == 'sign-in' else 'login.html'
         name = request.form.get('name')
         password = request.form.get('password')
         
         if not phone or len(phone) < 10 or not phone.isdigit():
-            return render_template('login.html', error="Please enter a valid 10-digit phone number.")
+            return render_template(template, error="Please enter a valid 10-digit phone number.")
             
         full_phone = f"{country}{phone}"
         
@@ -33,7 +35,7 @@ def login():
         })
         
         if send_resp.status_code != 200:
-            return render_template('login.html', error="Failed to send OTP. Please try again.")
+            return render_template(template, error="Failed to send OTP. Please try again.")
         
         session['pending_login'] = {
             'phone': phone,
@@ -41,6 +43,7 @@ def login():
             'name': name,
             'password': generate_password_hash(password) if password else None,
             'country_code': country,
+            'intent': intent,
             'cookies': send_resp.cookies.get_dict()
         }
         return render_template('login_otp.html', phone=full_phone)

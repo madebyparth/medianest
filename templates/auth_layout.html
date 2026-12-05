@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container auth-layout">
+  <div class="auth-side">
+    <div class="auth-art" aria-hidden="true">
+      <div class="auth-art-orbit"></div>
+      <div class="art-file art-image">{{ icon('image', 30) }}</div>
+      <div class="art-file art-audio">{{ icon('audio', 28) }}</div>
+      <div class="art-file art-main">{{ icon('folder', 46) }}</div>
+    </div>
+    <div class="auth-side-copy"><h2>Your media.<br>All in one place.</h2><p>Keep your files organized and share them with a link.</p></div>
+  </div>
+  <section class="auth-body">
+    <div class="auth-form-wrap">
+      {% block auth_content %}{% endblock %}
+    </div>
+  </section>
+</div>
+{% endblock %}

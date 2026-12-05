@@ -1,229 +1,44 @@
 {% extends "base.html" %}
-
+{% block title %}{{ file.filename }} · MediaNest{% endblock %}
 {% block content %}
-<div class="min-h-screen py-10 px-4 sm:px-6 relative">
-    <div class="max-w-7xl mx-auto space-y-6">
-
-        <!-- Back Button -->
-        <div class="flex items-center">
-            <a href="/" class="inline-flex items-center text-xs font-mono text-slate-400 hover:text-cyber-cyan transition-colors gap-2 border border-white/5 hover:border-cyber-cyan/20 px-3.5 py-2 rounded-xl bg-white/5">
-                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                </svg>
-                BACK TO HUB
-            </a>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-
-            <!-- Left Column: Cinematic Media Theatre -->
-            <div class="lg:col-span-2 space-y-6">
-                <div class="glass-panel rounded-3xl overflow-hidden border border-white/5 shadow-2xl relative">
-                    <!-- Title HUD -->
-                    <div class="bg-white/[0.02] px-6 py-4 border-b border-white/5 flex justify-between items-center">
-                        <span class="text-xs font-mono text-slate-400 font-bold uppercase tracking-wider">Media Stream</span>
-                        <span class="px-2 py-0.5 rounded bg-cyber-cyan/5 border border-cyber-cyan/15 text-cyber-cyan font-mono text-[9px]">ONLINE</span>
-                    </div>
-
-                    <!-- Viewer Container -->
-                    <div class="p-6 flex items-center justify-center bg-cyber-dark/40 min-h-[420px] relative overflow-hidden">
-                        
-                        <!-- Decorative background pulses for ambient glow -->
-                        <div class="absolute w-72 h-72 rounded-full bg-cyber-cyan/5 blur-3xl pointer-events-none"></div>
-
-                        {% if 'image' in file.mime_type %}
-                        <div class="relative max-h-[600px] rounded-2xl overflow-hidden border border-white/15 bg-cyber-dark shadow-2xl p-1.5 group select-none">
-                            <img src="{{ direct_link }}" alt="{{ file.filename }}" class="max-h-[580px] max-w-full rounded-xl object-contain shadow-lg">
-                        </div>
-                        {% elif 'video' in file.mime_type %}
-                        <div class="w-full max-w-2xl rounded-2xl overflow-hidden border border-white/10 bg-cyber-dark shadow-2xl p-1 select-none">
-                            <video controls class="w-full rounded-xl shadow-lg aspect-video">
-                                <source src="{{ direct_link }}" type="{{ file.mime_type }}">
-                                Video stream not supported by browser.
-                            </video>
-                        </div>
-                        {% elif 'audio' in file.mime_type %}
-                        <div class="w-full max-w-md text-center py-12 px-6 bg-cyber-dark/60 rounded-3xl border border-white/5 space-y-6 relative select-none">
-                            <!-- Animated Waves -->
-                            <div class="flex justify-center items-end gap-1.5 h-16 pointer-events-none mb-4">
-                                <span class="w-1.5 bg-cyber-teal rounded-full animate-pulse h-12"></span>
-                                <span class="w-1.5 bg-cyber-cyan rounded-full animate-pulse h-8" style="animation-delay: 0.2s"></span>
-                                <span class="w-1.5 bg-cyber-blue rounded-full animate-pulse h-14" style="animation-delay: 0.4s"></span>
-                                <span class="w-1.5 bg-cyber-cyan rounded-full animate-pulse h-10" style="animation-delay: 0.1s"></span>
-                                <span class="w-1.5 bg-cyber-teal rounded-full animate-pulse h-6" style="animation-delay: 0.3s"></span>
-                            </div>
-                            <audio controls class="w-full">
-                                <source src="{{ direct_link }}" type="{{ file.mime_type }}">
-                                Audio stream not supported by browser.
-                            </audio>
-                        </div>
-                        {% else %}
-                        <div class="text-center py-12 space-y-4">
-                            <div class="mx-auto h-20 w-20 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-500 shadow-inner">
-                                <svg class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                </svg>
-                            </div>
-                            <p class="text-xs text-slate-400 font-mono tracking-wide">Preview unavailable for this file type.</p>
-                        </div>
-                        {% endif %}
-                    </div>
-                    
-                    <!-- Bottom Info Banner -->
-                    <div class="border-t border-white/5 px-6 py-4 bg-white/[0.01]">
-                        <h1 class="text-md font-bold text-white truncate max-w-xl" title="{{ file.filename }}">{{ file.filename }}</h1>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Right Column: Details & Actions HUD -->
-            <div class="lg:col-span-1 space-y-6">
-
-                <!-- File Details -->
-                <div class="tactical-card rounded-3xl p-6 space-y-6">
-                    <h2 class="text-xs font-mono text-cyber-cyan font-bold uppercase tracking-wider">File Details</h2>
-
-                    <div class="space-y-4 text-xs font-mono text-slate-400">
-                        <div class="flex justify-between border-b border-white/5 pb-2.5">
-                            <span>FILE SIZE</span>
-                            <span class="text-white font-bold">{{ format_size(file.size) }}</span>
-                        </div>
-                        <div class="flex justify-between border-b border-white/5 pb-2.5">
-                            <span>MIME TYPE</span>
-                            <span class="text-white font-bold truncate max-w-[160px]" title="{{ file.mime_type }}">{{ file.mime_type }}</span>
-                        </div>
-                        <div class="flex justify-between border-b border-white/5 pb-2.5">
-                            <span>DATE UPLOADED</span>
-                            <span class="text-white font-bold">{{ file.upload_date.strftime('%Y-%m-%d') }}</span>
-                        </div>
-                        <div class="flex justify-between pb-1">
-                            <span>VIEWS</span>
-                            <span id="view-count-display" class="text-cyber-cyan font-bold glow-text-cyan">{{ file.views or 0 }}</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Actions Interface -->
-                <div class="space-y-3">
-                    <a href="{{ direct_link }}" download="{{ file.filename }}" class="w-full py-4 bg-cyber-cyan hover:bg-cyber-teal text-cyber-dark font-extrabold rounded-xl transition-all shadow-xl shadow-cyber-cyan/10 hover:shadow-cyber-cyan/20 hover:scale-[1.02] flex items-center justify-center gap-2 text-xs uppercase tracking-wider">
-                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                        </svg>
-                        Download File
-                    </a>
-
-                    <button id="like-btn" onclick="likeFile()" class="w-full py-3.5 bg-white/5 hover:bg-white/10 text-white rounded-xl transition-all border border-white/5 hover:border-cyber-cyan/20 flex items-center justify-center gap-2 text-xs font-bold font-mono uppercase tracking-wider">
-                        <svg id="like-icon" class="h-5 w-5 transition-all duration-300 {{ 'text-red-500 fill-current' if file.likes else 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                        </svg>
-                        <span>Likes:</span>
-                        <span id="like-count" class="text-white font-bold">{{ file.likes or 0 }}</span>
-                    </button>
-                </div>
-
-                <!-- Share Interfaces -->
-                <div class="glass-panel border border-white/5 rounded-3xl p-6 space-y-5">
-                    <h3 class="text-xs font-mono text-slate-400 font-bold uppercase tracking-wider">Share Links</h3>
-                    
-                    <div class="space-y-4">
-                        <div class="space-y-1.5">
-                            <label class="block text-[10px] text-slate-500 font-mono">SHARE LINK</label>
-                            <div class="flex rounded-xl overflow-hidden border border-white/5 bg-cyber-dark/60 p-1 justify-between gap-2">
-                                <input type="text" readonly value="{{ request.url }}" class="bg-transparent text-cyber-cyan text-[11px] w-full outline-none font-mono px-2 select-all truncate" id="link-viewer">
-                                <button onclick="copyToClipboard('link-viewer')" class="px-3.5 py-1.5 bg-white/5 hover:bg-white/10 text-[10px] font-mono text-white rounded-lg transition-all border border-white/5 flex-shrink-0">Copy</button>
-                            </div>
-                        </div>
-                        
-                        <div class="space-y-1.5">
-                            <label class="block text-[10px] text-slate-500 font-mono">DIRECT DOWNLOAD LINK</label>
-                            <div class="flex rounded-xl overflow-hidden border border-white/5 bg-cyber-dark/60 p-1 justify-between gap-2">
-                                <input type="text" readonly value="{{ direct_link }}" class="bg-transparent text-slate-300 text-[11px] w-full outline-none font-mono px-2 select-all truncate" id="link-direct">
-                                <button onclick="copyToClipboard('link-direct')" class="px-3.5 py-1.5 bg-white/5 hover:bg-white/10 text-[10px] font-mono text-white rounded-lg transition-all border border-white/5 flex-shrink-0">Copy</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-        </div>
-    </div>
+{% set mime = file.mime_type or 'application/octet-stream' %}
+{% set kind = mime.split('/')[0] %}
+<div class="container viewer">
+  <a class="back-link" href="{{ url_for('files.index') }}">{{ icon('back', 16) }} Back to MediaNest</a>
+  <header class="page-heading with-actions">
+    <div class="viewer-name"><h1 title="{{ file.filename }}">{{ file.filename }}</h1><p>{{ format_size(file.size) }}{% if file.upload_date %} · Uploaded {{ file.upload_date.strftime('%b %d, %Y') }}{% endif %}</p></div>
+    <a class="button primary" href="{{ direct_link }}" download="{{ file.filename }}">{{ icon('download', 18) }} Download file</a>
+  </header>
+  <div class="viewer-grid">
+    <section class="panel preview-panel" aria-labelledby="preview-title">
+      <div class="panel-heading"><h2 id="preview-title">Preview</h2></div>
+      <div class="media-stage" data-kind="{{ kind }}">
+        {% if kind == 'image' %}
+        <img src="{{ direct_link }}" alt="{{ file.filename }}">
+        {% elif kind == 'video' %}
+        <video controls playsinline preload="metadata" aria-label="{{ file.filename }}"><source src="{{ direct_link }}" type="{{ mime }}"></video>
+        {% elif kind == 'audio' %}
+        <div class="audio-player"><span class="icon-tile">{{ icon('audio', 38) }}</span><audio controls preload="metadata" aria-label="{{ file.filename }}"><source src="{{ direct_link }}" type="{{ mime }}"></audio></div>
+        {% else %}
+        <div class="empty-state"><span class="icon-tile">{{ icon('file', 26) }}</span><h3>Preview unavailable</h3><p>Download this file to open it on your device.</p></div>
+        {% endif %}
+      </div>
+    </section>
+    <aside class="viewer-details">
+      <section class="panel detail-panel">
+        <h2>File details</h2>
+        <dl><div><dt>Size</dt><dd>{{ format_size(file.size) }}</dd></div><div><dt>File type</dt><dd>{{ mime }}</dd></div><div><dt>Views</dt><dd id="view-count">{{ file.views or 0 }}</dd></div></dl>
+        <button class="button like-button" type="button" id="like-file" aria-pressed="false" data-id="{{ file._id }}" data-like="{{ url_for('files.like_file', file_id=file._id) }}" data-view="{{ url_for('files.increment_views', file_id=file._id) }}">{{ icon('heart', 18) }} Like <span id="like-count">{{ file.likes or 0 }}</span></button>
+      </section>
+      <section class="panel detail-panel">
+        <h2>Share this file</h2>
+        <label for="share-link">Preview link</label>
+        <div class="input-action"><input id="share-link" readonly value="{{ request.url }}"><button class="button" type="button" data-copy="share-link">Copy</button></div>
+        <label for="direct-link">Direct link</label>
+        <div class="input-action"><input id="direct-link" readonly value="{{ direct_link }}"><button class="button" type="button" data-copy="direct-link">Copy</button></div>
+      </section>
+    </aside>
+  </div>
 </div>
-
-<script>
-    const fileId = "{{ file._id }}";
-    const likeBtn = document.getElementById('like-btn');
-    const likeIcon = document.getElementById('like-icon');
-    const likeCount = document.getElementById('like-count');
-
-    // Local state checks on loading
-    document.addEventListener('DOMContentLoaded', () => {
-        if (localStorage.getItem('liked_' + fileId)) {
-            likeIcon.classList.add('text-red-500', 'fill-current');
-            likeIcon.classList.remove('text-slate-400');
-        }
-
-        // Handle view count analytics increment
-        if (!localStorage.getItem('viewed_' + fileId)) {
-            fetch('/view/' + fileId + '/inc', { 
-                method: 'POST',
-                headers: { 'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').getAttribute('content') }
-            })
-                .then(r => r.json())
-                .then(data => {
-                    if (data.success) {
-                        localStorage.setItem('viewed_' + fileId, 'true');
-                        const viewDisplay = document.getElementById('view-count-display');
-                        if (viewDisplay) {
-                            viewDisplay.innerText = parseInt(viewDisplay.innerText) + 1;
-                        }
-                    }
-                });
-        }
-    });
-
-    // Copy to clipboard notification
-    function copyToClipboard(elementId) {
-        const copyText = document.getElementById(elementId);
-        copyText.select();
-        copyText.setSelectionRange(0, 99999);
-        navigator.clipboard.writeText(copyText.value).then(function () {
-            const btn = copyText.nextElementSibling;
-            const originalText = btn.innerText;
-            btn.innerText = "COPIED";
-            btn.classList.add('text-cyber-teal', 'border-cyber-teal/30');
-            setTimeout(() => {
-                btn.innerText = originalText;
-                btn.classList.remove('text-cyber-teal', 'border-cyber-teal/30');
-            }, 2000);
-        });
-    }
-
-    // Like endpoint transaction
-    function likeFile() {
-        if (localStorage.getItem('liked_' + fileId)) {
-            return;
-        }
-
-        fetch('/like/' + fileId, { 
-            method: 'POST',
-            headers: { 'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').getAttribute('content') }
-        })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    likeCount.innerText = data.likes;
-
-                    likeIcon.classList.add('text-red-500', 'fill-current');
-                    likeIcon.classList.remove('text-slate-400');
-
-                    // Brief pop scale visual
-                    likeIcon.classList.add('scale-125');
-                    setTimeout(() => likeIcon.classList.remove('scale-125'), 200);
-
-                    localStorage.setItem('liked_' + fileId, 'true');
-                }
-            })
-            .catch(err => console.error(err));
-    }
-</script>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='viewer.js') }}" defer></script>{% endblock %}

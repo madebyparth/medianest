@@ -1,0 +1,9 @@
+<dialog class="dialog" id="delete-dialog" aria-labelledby="delete-title">
+  <form method="dialog" class="dialog-content">
+    <span class="icon-tile danger-tile">{{ icon('trash') }}</span>
+    <h2 id="delete-title">Delete file?</h2>
+    <p><strong data-delete-name></strong> will be permanently removed.</p>
+    <p class="error-text" data-delete-error role="alert"></p>
+    <div class="dialog-actions"><button class="button" value="cancel" autofocus>Cancel</button><button class="button danger" value="delete" data-confirm-delete>Delete file</button></div>
+  </form>
+</dialog>
