@@ -117,6 +117,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 100px; }
+html.lenis { scroll-behavior: auto; }
 body { margin: 0; min-width: 280px; font-size: 16px; line-height: 1.5; }
 body.public-site { min-height: 100vh; display: flex; flex-direction: column; }
 main { flex: 1; min-width: 0; }
@@ -345,6 +346,27 @@ code, pre { font-family: ui-monospace, Consolas, monospace; }
 .overview-card > a:hover { text-decoration: underline; }
 .overview-card progress { margin-top: 11px; }
 .table-panel { overflow: hidden; }
+.library-filters {
+    display: flex; flex-wrap: wrap; align-items: end; gap: 10px;
+    padding: 0 24px 17px;
+}
+.library-filters > div { flex: 1 1 113px; min-width: 0; }
+.library-filters .library-search { flex: 2 1 190px; }
+.library-filters .filter-actions { display: flex; gap: 5px; flex: 0 1 auto; }
+.library-filters label { margin-bottom: 4px; }
+.bulk-toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+    padding: 9px 24px; border-top: 1px solid var(--line); background: var(--accent-wash);
+}
+#bulk-count { color: var(--violet-ink); font-size: .9rem; font-weight: 750; }
+.bulk-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.bulk-actions .button { min-height: 36px; padding-inline: 10px; }
+.file-checkbox { flex: 0 0 auto; width: 17px; height: 17px; margin: 0; accent-color: var(--violet); cursor: pointer; }
+.file-table tbody tr:has([data-select-file]:checked) { background: var(--accent-wash); }
+.bulk-links {
+    width: 100%; resize: vertical; margin-top: 5px; padding: 8px 10px; border: 1px solid var(--field-line);
+    border-radius: 9px; background: var(--surface); color: var(--ink); font: inherit;
+}
 .table-scroll { overflow-x: auto; }
 .file-table { width: 100%; border-collapse: collapse; white-space: nowrap; font-size: .9rem; }
 .file-table th { background: var(--subtle); color: var(--muted); font-weight: 720; text-align: left; }
@@ -372,7 +394,7 @@ code, pre { font-family: ui-monospace, Consolas, monospace; }
 .empty-state h3 { font-size: 1.19rem; margin-top: 13px; }
 .empty-state p { margin-top: 5px; font-size: .93rem; }
 .empty-state .button { margin-top: 17px; }
-.empty-state[data-drop-area] { border-top: 1px solid var(--line); }
+.table-panel > .empty-state { border-top: 1px solid var(--line); }
 .pagination { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid var(--line); padding: 12px 20px; color: var(--muted); font-size: .9rem; }
 .pagination > div { display: flex; gap: 6px; }
 .pagination .button { min-height: 36px; padding: 6px 10px; }
@@ -397,7 +419,7 @@ code, pre { font-family: ui-monospace, Consolas, monospace; }
 .form-stack { display: grid; gap: 7px; margin-top: 82px; }
 .form-stack label:not(:first-child) { margin-top: 6px; }
 label { display: block; color: var(--ink); font-size: .89rem; font-weight: 700; }
-input:not([type="file"], [type="radio"]), select {
+input:not([type="file"], [type="radio"], [type="checkbox"]), select {
     width: 100%; min-width: 0; min-height: 44px; padding: 9px 11px; border: 1px solid var(--field-line); border-radius: 9px;
     background: var(--surface); color: var(--ink); font-size: .95rem; transition: border-color .18s, box-shadow .18s;
 }
@@ -577,7 +599,11 @@ progress::-moz-progress-bar { background: var(--violet); border-radius: 999px; }
     .dashboard-table :is(th:nth-child(2), th:nth-child(3), .desktop-file-meta, .file-type) { display: none; }
     .dashboard-table .mobile-file-meta { display: inline; }
     .dashboard-table .file-name { max-width: max(110px, calc(100vw - 185px)); }
+    .dashboard-table .file-checkbox ~ div .file-name { max-width: max(76px, calc(100vw - 208px)); }
     .dashboard-table .file-identity { gap: 8px; }
+    .library-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .library-search { grid-column: 1 / -1; }
+    .library-filters, .bulk-toolbar { padding-inline: 12px; }
     .panel-heading { padding-inline: 13px; }
     .auth-layout { display: block; margin-top: 19px; border-radius: 17px; }
     .auth-side { display: none; }

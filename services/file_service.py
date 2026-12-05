@@ -7,8 +7,10 @@ from werkzeug.utils import secure_filename
 import filetype
 
 from extensions import get_db
+from services.deletion_service import ACTIVE_FILE
 from config import PLANS
 from utils.helpers import format_size
+from utils.thumbnails import THUMBNAIL_FIELD, THUMBNAIL_SOURCE_LIMIT, make_thumbnail
 
 UPLOAD_STATUSES = {}
 UPLOAD_STATUSES_LOCK = threading.Lock()
@@ -21,30 +23,14 @@ def clean_old_statuses():
                 UPLOAD_STATUSES.pop(tid, None)
 
 
-def delete_file_from_storage(file_doc):
-    """Delete a file's Telegram messages. Used by both web and API delete routes."""
-    from utils.storage import TelegramStorage
-    storage = TelegramStorage()
+def file_usage(collection, scope):
+    result = next(collection.aggregate([
+        {'$match': {**scope, **ACTIVE_FILE}},
+        {'$group': {'_id': None, 'total': {'$sum': '$size'}, 'count': {'$sum': 1}}},
+    ]), {})
+    return result.get('total', 0), result.get('count', 0)
 
-    parts = file_doc.get('telegram_parts', [])
-    if parts:
-        print(f"🗑️ Deleting {len(parts)} chunks for: {file_doc.get('_id')}")
-        for part in parts:
-            msg_id = part.get('message_id')
-            if msg_id:
-                try:
-                    storage.delete_message(msg_id)
-                except Exception as e:
-                    print(f"Failed to delete msg {msg_id}: {e}")
-    else:
-        tg_msg_id = file_doc.get('telegram_message_id')
-        if tg_msg_id:
-            try:
-                storage.delete_message(tg_msg_id)
-            except Exception as e:
-                print(f"❌ Failed to delete from Telegram: {e}")
 
-#UPLOAD
 def process_upload_core(file, user, task_id=None):
     if file.filename == '':
         return {'error': 'No selected file'}, 400
@@ -74,13 +60,16 @@ def process_upload_core(file, user, task_id=None):
         return {'error': f'File too large. Limit is {format_size(plan["max_file_size"])}'}, 400
         
     if user:
-        current_usage = user.get('used_storage', 0)
-        if plan.get('total_storage') and plan['total_storage'] != float('inf') and (current_usage + file_size > plan['total_storage']):
-             return {'error': 'Storage limit exceeded. Upgrade to Premium.'}, 400
-        
+        limit = plan.get('total_storage')
+        if limit and limit != float('inf'):
+            current_usage, _ = file_usage(get_db().files, {'user_id': user['_id']})
+            if current_usage + file_size > limit:
+                return {'error': 'Storage limit exceeded. Upgrade to Premium.'}, 400
+
         today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
         daily_count = get_db().files.count_documents({
             'user_id': user['_id'],
+            **ACTIVE_FILE,
             'upload_date': {'$gte': today_start}
         })
         
@@ -195,6 +184,8 @@ def process_upload_core(file, user, task_id=None):
         'views': 0,
         'likes': 0
     }
+    if kind.mime.startswith('image/') and file_size <= THUMBNAIL_SOURCE_LIMIT:
+        file_doc[THUMBNAIL_FIELD] = make_thumbnail(file.stream)
     
     if user:
         file_doc['user_id'] = user['_id']
@@ -204,8 +195,6 @@ def process_upload_core(file, user, task_id=None):
     result = get_db().files.insert_one(file_doc)
     file_id = result.inserted_id
     
-    if user:
-        get_db().users.update_one({'_id': user['_id']}, {'$inc': {'used_storage': file_size}})
     
     if task_id:
         with UPLOAD_STATUSES_LOCK:

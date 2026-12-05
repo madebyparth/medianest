@@ -7,7 +7,8 @@ from bson.objectid import ObjectId
 from extensions import get_db, get_user, csrf
 from config import PLANS
 from utils.helpers import format_size
-from services.file_service import process_upload_core, delete_file_from_storage
+from services.deletion_service import ACTIVE_FILE, queue_file_deletions
+from services.file_service import process_upload_core, file_usage
 
 api_bp = Blueprint('api', __name__)
 
@@ -86,7 +87,7 @@ def api_list_files():
     limit = request.args.get('limit', 50, type=int)
     skip = request.args.get('skip', 0, type=int)
     
-    files_cursor = get_db().files.find({'user_id': user['_id']}).sort('upload_date', -1).skip(skip).limit(limit)
+    files_cursor = get_db().files.find({'user_id': user['_id'], **ACTIVE_FILE}).sort('upload_date', -1).skip(skip).limit(limit)
     
     files_out = []
     for f in files_cursor:
@@ -107,16 +108,17 @@ def api_list_files():
 @api_key_required
 def api_delete_file(file_id):
     user = g.api_user
-    
-    file = get_db().files.find_one({'_id': ObjectId(file_id), 'user_id': user['_id']})
+
+    if not ObjectId.is_valid(file_id):
+        return jsonify({'error': 'File not found'}), 404
+
+    library = get_db().files
+    file = library.find_one({'_id': ObjectId(file_id), 'user_id': user['_id'], **ACTIVE_FILE}, {'_id': 1})
     if not file:
         return jsonify({'error': 'File not found'}), 404
-        
-    # Delete from Telegram
-    delete_file_from_storage(file)
-            
-    get_db().files.delete_one({'_id': ObjectId(file_id)})
-    return jsonify({'success': True, 'message': 'File deleted'})
+
+    queue_file_deletions(library, {'_id': file['_id']})
+    return jsonify({'success': True, 'message': 'File deleted'}), 202
 
 
 @api_bp.route('/api/v1/files/<file_id>', methods=['GET'])
@@ -124,8 +126,11 @@ def api_delete_file(file_id):
 @api_key_required
 def api_get_file(file_id):
     user = g.api_user
-    
-    file = get_db().files.find_one({'_id': ObjectId(file_id), 'user_id': user['_id']})
+
+    if not ObjectId.is_valid(file_id):
+        return jsonify({'error': 'File not found'}), 404
+
+    file = get_db().files.find_one({'_id': ObjectId(file_id), 'user_id': user['_id'], **ACTIVE_FILE})
     if not file:
         return jsonify({'error': 'File not found'}), 404
         
@@ -152,13 +157,7 @@ def api_get_user_info():
     user = g.api_user
     
     # Calculate Usage
-    pipeline = [
-        {'$match': {'user_id': user['_id']}},
-        {'$group': {'_id': None, 'total_size': {'$sum': '$size'}, 'count': {'$sum': 1}}}
-    ]
-    result = list(get_db().files.aggregate(pipeline))
-    usage = result[0]['total_size'] if result else 0
-    count = result[0]['count'] if result else 0
+    usage, count = file_usage(get_db().files, {'user_id': user['_id']})
     
     plan_name = user.get('plan', 'free_reg')
     plan = PLANS.get(plan_name, PLANS['free_reg'])

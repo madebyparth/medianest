@@ -34,7 +34,10 @@
   <title>{% block title %}MediaNest{% endblock %}</title>
   <link rel="icon" href="{{ url_for('static', filename='medianest.svg') }}" type="image/svg+xml">
   <link rel="preload" href="{{ url_for('static', filename='fonts/figtree-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/lenis-1.3.30/lenis.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  <script src="{{ url_for('static', filename='vendor/lenis-1.3.30/lenis.min.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='scroll.js') }}" defer></script>
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
   {% block head %}{% endblock %}
 </head>

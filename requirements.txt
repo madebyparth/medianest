@@ -7,3 +7,4 @@ requests
 requests-toolbelt
 razorpay
 python-dotenv
+Pillow

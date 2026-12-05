@@ -10,15 +10,15 @@
   <div class="overview-grid">
     <section class="panel overview-card">
       <div class="overview-top"><span class="icon-tile">{{ icon('storage', 20) }}</span><h2>Storage used</h2></div>
-      <strong class="metric">{{ format_size(used_storage) }}</strong>
+      <strong class="metric" data-used-storage data-bytes="{{ used_storage }}">{{ format_size(used_storage) }}</strong>
       {% if storage_percentage is not none %}
-      <progress max="100" value="{{ storage_percentage }}" aria-label="Storage used"></progress>
+      <progress max="100" value="{{ storage_percentage }}" aria-label="Storage used" data-storage-progress data-limit="{{ total_storage }}"></progress>
       <p>{{ format_size(total_storage) }} storage limit</p>
       {% else %}<p>{{ 'Unlimited storage' if total_storage else 'Total across your uploads' }}</p>{% endif %}
     </section>
     <section class="panel overview-card">
       <div class="overview-top"><span class="icon-tile">{{ icon('folder', 20) }}</span><h2>Files in library</h2></div>
-      <strong class="metric">{{ total_files }}</strong>
+      <strong class="metric" data-total-files>{{ total_files }}</strong>
       <p>Across all file types</p>
     </section>
     <section class="panel overview-card">
@@ -27,23 +27,76 @@
       {% if user.plan == 'premium' and user.premium_until %}<p>Expires {{ user.premium_until.strftime('%b %d, %Y') }}</p>{% else %}<a href="{{ url_for('billing.billing') }}">View plans {{ icon('arrow', 14) }}</a>{% endif %}
     </section>
   </div>
-  <section class="panel table-panel" aria-labelledby="library-title">
-    <div class="panel-heading"><div><h2 id="library-title">File library</h2><p>Your most recent uploads appear first.</p></div><span class="chip">{{ total_files }} {{ 'file' if total_files == 1 else 'files' }}</span></div>
+  <section class="panel table-panel" aria-labelledby="library-title" data-file-library data-total-files="{{ total_files }}" data-matching-files="{{ matching_files }}" data-filtered="{{ '1' if filtered else '0' }}" data-page-size="15" data-current-page="{{ current_page }}" data-total-pages="{{ total_pages }}">
+    <div class="panel-heading">
+      <div><h2 id="library-title">File library</h2>{% if not premium %}<p>Your most recent uploads appear first.</p>{% endif %}</div>
+      <span class="chip" data-library-chip>{% if filtered %}{{ matching_files }} of {{ total_files }} files{% else %}{{ total_files }} {{ 'file' if total_files == 1 else 'files' }}{% endif %}</span>
+    </div>
+    {% if premium %}
+    <form class="library-filters" action="{{ url_for('files.dashboard') }}" method="get" aria-label="Filter files">
+      <div class="library-search">
+        <label for="file-search">Search</label>
+        <input id="file-search" name="q" type="search" placeholder="Search filenames" maxlength="120" value="{{ filters.get('q', '') }}">
+      </div>
+      <div>
+        <label for="file-type">File type</label>
+        <select id="file-type" name="type">
+          <option value="">All types</option>
+          {% for value, label in file_types.items() %}<option value="{{ value }}"{% if filters.get('type') == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="file-date">Uploaded</label>
+        <select id="file-date" name="uploaded">
+          <option value="">Any time</option>
+          {% for value, label in date_options.items() %}<option value="{{ value }}"{% if filters.get('uploaded') == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="file-sort">Sort by</label>
+        <select id="file-sort" name="sort">
+          {% for value, (label, field, direction) in sort_options.items() %}<option value="{{ value }}"{% if filters.get('sort', 'newest') == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="filter-actions">
+        <button class="button" type="submit">Apply</button>
+        {% if filters %}<a class="button quiet" href="{{ url_for('files.dashboard') }}">Reset</a>{% endif %}
+      </div>
+    </form>
     {% if files %}
-    <div class="table-scroll dashboard-table">
+    <div class="bulk-toolbar" id="bulk-toolbar" aria-label="Selected file actions" hidden>
+      <span id="bulk-count" role="status"></span>
+      <div class="bulk-actions">
+        <form id="bulk-download-form" action="{{ url_for('files.download_files') }}" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="button" type="submit" title="Download selected files as one ZIP">{{ icon('download', 16) }} Download selected</button>
+        </form>
+        <button class="button" id="copy-selected" type="button">{{ icon('link', 16) }} Copy links</button>
+        <button class="button destructive" id="delete-selected" type="button">{{ icon('trash', 16) }} Delete selected</button>
+        <button class="button quiet" id="clear-selection" type="button">Clear selection</button>
+      </div>
+    </div>
+    {% endif %}
+    {% endif %}
+    {% if files %}
+    <div class="table-scroll dashboard-table" data-table-wrap>
       <table class="file-table">
-        <thead><tr><th scope="col">Name</th><th scope="col">Size</th><th scope="col">Uploaded</th><th scope="col">Actions</th></tr></thead>
+        <thead><tr>
+          <th scope="col"><div class="file-identity">{% if premium %}<input class="file-checkbox" id="select-file-page" type="checkbox" aria-label="Select all files on this page">{% endif %}<span>Name</span></div></th>
+          <th scope="col">Size</th><th scope="col">Uploaded</th><th scope="col">Actions</th>
+        </tr></thead>
         <tbody>
           {% for file in files %}
           {% set type = (file.mime_type or '').split('/')[0] %}
           {% set preview_url = url_for('files.view_file_route', file_id=file._id) %}
           {% set download_url = url_for('files.proxy_file', file_id=file._id) %}
-          <tr>
+          <tr data-file-row data-file-id="{{ file._id }}" data-file-size="{{ file.size or 0 }}">
             <td><div class="file-identity">
-              <span class="file-icon" data-kind="{{ type }}">{{ icon(type if type in ['image', 'audio', 'video'] else 'file', 20) }}{% if type == 'image' %}<img src="{{ download_url }}" alt="" loading="lazy" onerror="this.hidden = true">{% endif %}</span>
+              {% if premium %}<input class="file-checkbox" type="checkbox" form="bulk-download-form" name="file_ids" value="{{ file._id }}" data-select-file data-share-link="{{ preview_url }}" data-delete-url="{{ url_for('files.delete_file', file_id=file._id) }}" aria-label="Select {{ file.filename }}">{% endif %}
+              <span class="file-icon" data-kind="{{ type }}">{{ icon(type if type in ['image', 'audio', 'video'] else 'file', 20) }}{% if type == 'image' and 0 < file.size <= thumbnail_limit %}<img src="{{ url_for('files.file_thumbnail', file_id=file._id) }}" width="40" height="40" alt="" loading="{{ 'eager' if loop.index <= 4 else 'lazy' }}" decoding="async" onerror="this.hidden = true">{% endif %}</span>
               <div>
                 <a class="file-name" href="{{ preview_url }}" title="{{ file.filename }}">{{ file.filename }}</a>
-                <small><span class="file-type">{{ file.mime_type or 'File' }}</span><span class="mobile-file-meta">{{ format_size(file.size) }}{% if file.upload_date %} · {{ file.upload_date.strftime('%b %d, %Y') }}{% endif %}</span>{% if type in ['video', 'audio'] %}<span data-media-meta="{{ download_url }}" data-kind="{{ type }}"></span>{% endif %}</small>
+                <small><span class="file-type">{{ file.mime_type or 'File' }}</span><span class="mobile-file-meta">{{ format_size(file.size) }}{% if file.upload_date %} · {{ file.upload_date.strftime('%b %d, %Y') }}{% endif %}</span></small>
               </div>
             </div></td>
             <td class="desktop-file-meta">{{ format_size(file.size) }}</td>
@@ -57,15 +110,18 @@
         </tbody>
       </table>
     </div>
+    {% endif %}
+    {% if filtered %}
+    <div class="empty-state" data-empty-state{% if files %} hidden{% endif %}><span class="icon-tile">{{ icon('folder', 24) }}</span><h3>No matching files</h3><p>Try a different filename or clear your filters.</p><a class="button" href="{{ url_for('files.dashboard') }}">Clear filters</a></div>
     {% else %}
-    <div class="empty-state" data-drop-area><span class="icon-tile">{{ icon('folder', 24) }}</span><h3>No files here yet</h3><p>Drop your first media file here or choose one to upload.</p><button class="button primary" type="button" data-pick-file>{{ icon('upload', 16) }} Upload a file</button></div>
+    <div class="empty-state" data-empty-state data-drop-area{% if files %} hidden{% endif %}><span class="icon-tile">{{ icon('folder', 24) }}</span><h3>No files here yet</h3><p>Drop your first media file here or choose one to upload.</p><button class="button primary" type="button" data-pick-file>{{ icon('upload', 16) }} Upload a file</button></div>
     {% endif %}
     {% if total_pages > 1 %}
-    <nav class="pagination" aria-label="Pagination">
-      <span>Page {{ current_page }} of {{ total_pages }}</span>
+    <nav class="pagination" aria-label="Pagination" data-pagination>
+      <span data-pagination-label>Page {{ current_page }} of {{ total_pages }}</span>
       <div>
-        {% if current_page > 1 %}<a class="button" href="{{ url_for('files.dashboard', page=current_page-1) }}">{{ icon('back', 16) }} Previous</a>{% endif %}
-        {% if current_page < total_pages %}<a class="button" href="{{ url_for('files.dashboard', page=current_page+1) }}">Next {{ icon('arrow', 16) }}</a>{% endif %}
+        {% if current_page > 1 %}<a class="button" href="{{ url_for('files.dashboard', page=current_page-1, **filters) }}">{{ icon('back', 16) }} Previous</a>{% endif %}
+        {% if current_page < total_pages %}<a class="button" href="{{ url_for('files.dashboard', page=current_page+1, **filters) }}" data-pagination-next>Next {{ icon('arrow', 16) }}</a>{% endif %}
       </div>
     </nav>
     {% endif %}
@@ -73,5 +129,30 @@
 </div>
 {% include "upload.html" %}
 {% include "delete_dialog.html" %}
+{% if premium and files %}
+<dialog class="dialog" id="bulk-delete-dialog" aria-labelledby="bulk-delete-title" data-bulk-delete-url="{{ url_for('files.delete_selected_files') }}">
+  <form class="dialog-content" method="dialog">
+    <span class="icon-tile danger-tile">{{ icon('trash') }}</span>
+    <h2 id="bulk-delete-title">Delete selected files?</h2>
+    <p id="bulk-delete-summary"></p>
+    <p id="bulk-delete-progress" role="status"></p>
+    <div class="dialog-actions">
+      <button class="button" id="bulk-delete-cancel" value="cancel" autofocus>Cancel</button>
+      <button class="button danger" id="bulk-delete-confirm" value="delete">Delete files</button>
+    </div>
+  </form>
+</dialog>
+<dialog class="dialog" id="bulk-links-dialog" aria-labelledby="bulk-links-title">
+  <form class="dialog-content" method="dialog">
+    <h2 id="bulk-links-title">Selected file links</h2>
+    <label for="bulk-links">Copy these links to share your files.</label>
+    <textarea id="bulk-links" class="bulk-links" rows="5" readonly></textarea>
+    <div class="dialog-actions"><button class="button">Done</button></div>
+  </form>
+</dialog>
+{% endif %}
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='upload.js') }}" defer></script>{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='upload.js') }}" defer></script>
+{% if premium and files %}<script src="{{ url_for('static', filename='library.js') }}" defer></script>{% endif %}
+{% endblock %}

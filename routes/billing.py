@@ -6,6 +6,22 @@ from config import RAZORPAY_KEY, RAZORPAY_SECRET
 
 billing_bp = Blueprint('billing', __name__)
 
+# Razorpay expects amounts in the smallest unit of each currency.
+PREMIUM_PRICES = {
+    'INR': {'intro': 9900, 'renewal': 19900},
+    'USD': {'intro': 149, 'renewal': 399},
+}
+
+
+@billing_bp.app_context_processor
+def premium_price_labels():
+    return {
+        'premium_prices': {
+            'INR': {term: f'₹{amount / 100:g}' for term, amount in PREMIUM_PRICES['INR'].items()},
+            'USD': {term: f'${amount / 100:.2f}' for term, amount in PREMIUM_PRICES['USD'].items()},
+        },
+    }
+
 
 @billing_bp.route('/billing')
 def billing():
@@ -31,16 +47,9 @@ def create_order():
             country_code = user.get('country', '+91')
             is_india = country_code.startswith('+91')
         
-        is_renewal = user.get('had_premium', False)
-        
-        if is_india:
-            currency = "INR"
-            # 99 for first month, 299 afterwards
-            amount = 29900 if is_renewal else 9900 
-        else:
-            currency = "USD"
-            # $1.49 first month, $3.99 afterwards
-            amount = 399 if is_renewal else 149
+        currency = 'INR' if is_india else 'USD'
+        term = 'renewal' if user.get('had_premium') else 'intro'
+        amount = PREMIUM_PRICES[currency][term]
             
         data = {
             "amount": amount,

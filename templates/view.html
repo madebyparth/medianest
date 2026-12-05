@@ -14,7 +14,7 @@
       <div class="panel-heading"><h2 id="preview-title">Preview</h2></div>
       <div class="media-stage" data-kind="{{ kind }}">
         {% if kind == 'image' %}
-        <img src="{{ direct_link }}" alt="{{ file.filename }}">
+        <img src="{{ direct_link }}" alt="{{ file.filename }}" fetchpriority="high" decoding="async">
         {% elif kind == 'video' %}
         <video controls playsinline preload="metadata" aria-label="{{ file.filename }}"><source src="{{ direct_link }}" type="{{ mime }}"></video>
         {% elif kind == 'audio' %}

@@ -51,6 +51,14 @@ class ProgressReader:
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
 
+
+class StorageDeleteError(Exception):
+    def __init__(self, *, retry_after=0, permanent=False):
+        super().__init__('Storage rejected the deletion.')
+        self.retry_after = retry_after
+        self.permanent = permanent
+
+
 class TelegramStorage:
     def __init__(self, token=None, chat_id=None):
         self.token = token or TELEGRAM_BOT_TOKEN
@@ -234,7 +242,7 @@ class TelegramStorage:
         params = {'file_id': file_id}
         
         try:
-            response = self.session.get(url, params=params)
+            response = self.session.get(url, params=params, timeout=(4, 10))
             response.raise_for_status()
             result = response.json()
             
@@ -247,14 +255,26 @@ class TelegramStorage:
             return None
 
     def delete_message(self, message_id):
-        if not self.token or not self.chat_id or not message_id:
-            return
-            
-        url = f"{self.base_url}/deleteMessage"
-        data = {'chat_id': self.chat_id, 'message_id': message_id}
-        
+        if not self.token or not self.chat_id:
+            raise StorageDeleteError()
         try:
-            print(f"Deleting Telegram Message: {message_id}")
-            self.session.post(url, data=data)
-        except Exception as e:
-            print(f"Failed to delete Telegram message: {e}")
+            response = self.session.post(
+                f'{self.base_url}/deleteMessage',
+                data={'chat_id': self.chat_id, 'message_id': message_id},
+                timeout=(4, 10),
+            )
+            result = response.json()
+        except (requests.RequestException, ValueError):
+            raise StorageDeleteError() from None
+        if result.get('ok'):
+            return
+        description = result.get('description', '').lower()
+        if response.status_code == 400 and 'message to delete not found' in description:
+            return
+        retry_after = (result.get('parameters') or {}).get('retry_after', 0)
+        raise StorageDeleteError(
+            retry_after=retry_after if isinstance(retry_after, int) else 0,
+            permanent=response.status_code == 400 and (
+                "message can't be deleted" in description or 'message can not be deleted' in description
+            ),
+        )

@@ -6,6 +6,7 @@ import secrets
 import requests
 
 from extensions import get_db, get_user
+from services.deletion_service import ACTIVE_FILE
 from config import PHONE_EMAIL_CLIENT_ID, PHONE_EMAIL_BASE_URL
 
 auth_bp = Blueprint('auth', __name__)
@@ -84,7 +85,6 @@ def verify_otp():
             'password': pending.get('password'),
             'country': pending.get('country_code'),
             'plan': 'free_reg',
-            'used_storage': 0,
             'role': 'user',
             'created_at': datetime.utcnow(),
             'api_key': secrets.token_urlsafe(16)
@@ -108,14 +108,10 @@ def verify_otp():
         try:
             file_oids = [ObjectId(fid) for fid in anon_files if ObjectId.is_valid(fid)]
             if file_oids:
-                claimed_files = list(get_db().files.find({'_id': {'$in': file_oids}, 'user_id': None}))
-                claimed_size = sum(f.get('size', 0) for f in claimed_files)
-                
                 get_db().files.update_many(
-                    {'_id': {'$in': file_oids}, 'user_id': None},
+                    {'_id': {'$in': file_oids}, 'user_id': None, **ACTIVE_FILE},
                     {'$set': {'user_id': user_id}}
                 )
-                get_db().users.update_one({'_id': user_id}, {'$inc': {'used_storage': claimed_size}})
             session.pop('anon_files', None)
         except Exception as e:
             print(f"Error linking anonymous files: {e}")

@@ -18,33 +18,6 @@ let dragDepth = 0;
 document.querySelectorAll('[data-pick-file]').forEach(button => button.addEventListener('click', () => picker.click()));
 picker.addEventListener('change', () => uploadFiles(picker.files));
 
-const metadata = document.querySelectorAll('[data-media-meta]');
-if (metadata.length) {
-    const observer = new IntersectionObserver(entries => {
-        entries.filter(entry => entry.isIntersecting).forEach(({ target }) => {
-            observer.unobserve(target);
-            const media = document.createElement(target.dataset.kind);
-            media.preload = 'metadata';
-            const release = () => {
-                media.removeAttribute('src');
-                media.load();
-            };
-            media.addEventListener('loadedmetadata', () => {
-                if (media.videoWidth) {
-                    target.textContent = ' · ' + media.videoWidth + ' × ' + media.videoHeight;
-                } else if (Number.isFinite(media.duration)) {
-                    const seconds = Math.floor(media.duration);
-                    target.textContent = ' · ' + Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
-                }
-                release();
-            }, { once: true });
-            media.addEventListener('error', release, { once: true });
-            media.src = target.dataset.mediaMeta;
-        });
-    });
-    metadata.forEach(item => observer.observe(item));
-}
-
 dialog.addEventListener('cancel', event => { if (uploading) event.preventDefault(); });
 dialog.addEventListener('close', () => {
     picker.value = '';

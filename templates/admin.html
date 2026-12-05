@@ -5,17 +5,17 @@
 <div class="workspace-content">
   <header class="page-heading"><h1>Admin</h1><p>Review usage and manage recent uploads across MediaNest.</p></header>
   <div class="overview-grid">
-    {% for glyph, caption, value in [('users', 'Total users', stats.users), ('folder', 'Total files', stats.files), ('storage', 'Storage used', format_size(stats.storage))] %}
-    <section class="panel overview-card"><div class="overview-top"><span class="icon-tile">{{ icon(glyph, 20) }}</span><h2>{{ caption }}</h2></div><strong class="metric">{{ value }}</strong></section>
-    {% endfor %}
+    <section class="panel overview-card"><div class="overview-top"><span class="icon-tile">{{ icon('users', 20) }}</span><h2>Total users</h2></div><strong class="metric">{{ stats.users }}</strong></section>
+    <section class="panel overview-card"><div class="overview-top"><span class="icon-tile">{{ icon('folder', 20) }}</span><h2>Total files</h2></div><strong class="metric" data-total-files>{{ stats.files }}</strong></section>
+    <section class="panel overview-card"><div class="overview-top"><span class="icon-tile">{{ icon('storage', 20) }}</span><h2>Storage used</h2></div><strong class="metric" data-used-storage data-bytes="{{ stats.storage }}">{{ format_size(stats.storage) }}</strong></section>
   </div>
-  <section class="panel table-panel" aria-labelledby="recent-title">
+  <section class="panel table-panel" aria-labelledby="recent-title" data-file-library data-total-files="{{ stats.files }}" data-matching-files="{{ recent_files|length }}" data-filtered="0" data-page-size="50" data-current-page="1" data-total-pages="1">
     <div class="panel-heading"><div><h2 id="recent-title">Recent uploads</h2><p>The latest files across all accounts.</p></div></div>
     {% if recent_files %}
-    <div class="table-scroll"><table class="file-table">
+    <div class="table-scroll" data-table-wrap><table class="file-table">
       <thead><tr><th scope="col">File</th><th scope="col">Uploaded by</th><th scope="col">Size</th><th scope="col">Uploaded</th><th scope="col">Actions</th></tr></thead>
       <tbody>{% for file in recent_files %}
-        <tr>
+        <tr data-file-row data-file-id="{{ file._id }}" data-file-size="{{ file.size or 0 }}">
           <td><div class="file-identity"><span class="file-icon">{{ icon('file', 19) }}</span><a class="file-name" href="{{ url_for('files.view_file_route', file_id=file._id) }}" title="{{ file.filename }}">{{ file.filename }}</a></div></td>
           <td>{{ file.user_name or 'Anonymous' }}</td>
           <td>{{ format_size(file.size) }}</td>
@@ -24,7 +24,8 @@
         </tr>
       {% endfor %}</tbody>
     </table></div>
-    {% else %}<div class="empty-state"><span class="icon-tile">{{ icon('folder', 24) }}</span><h3>No uploads yet</h3><p>Files will appear here as people upload them.</p></div>{% endif %}
+    {% endif %}
+    <div class="empty-state" data-empty-state{% if recent_files %} hidden{% endif %}><span class="icon-tile">{{ icon('folder', 24) }}</span><h3>No uploads yet</h3><p>Files will appear here as people upload them.</p></div>
   </section>
 </div>
 {% include "delete_dialog.html" %}

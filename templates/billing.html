@@ -2,6 +2,8 @@
 {% set workspace = user is not none %}
 {% set india = user and user.country and user.country.startswith('+91') %}
 {% set renewal = user and user.had_premium %}
+{% set term = 'renewal' if renewal else 'intro' %}
+{% set prices = premium_prices.INR if india else premium_prices.USD %}
 {% block title %}Plans & billing · MediaNest{% endblock %}
 {% block content %}
 <div class="{{ 'workspace-content' if workspace else 'container billing-public' }}">
@@ -15,6 +17,7 @@
         <li>{{ icon('check', 19) }} Unlimited total storage</li>
         <li>{{ icon('check', 19) }} Up to 2 GB per file</li>
         <li>{{ icon('check', 19) }} Batch uploads and parallel transfers</li>
+        <li>{{ icon('check', 19) }} File filters and bulk actions</li>
         <li>{{ icon('check', 19) }} Unlimited API requests</li>
         <li>{{ icon('check', 19) }} Priority email support</li>
       </ul>
@@ -22,10 +25,10 @@
     <section class="panel billing-checkout" id="billing-checkout" data-country="{{ 'IN' if india else 'US' }}">
       <h2>{{ 'Renew Premium' if renewal else 'Upgrade to Premium' }}</h2>
       <div class="price">
-        {% if renewal %}<strong data-price data-inr="₹299" data-usd="$3.99">{{ '₹299' if india else '$3.99' }}</strong><span>for 30 days</span>
-        {% else %}<strong data-price data-inr="₹99" data-usd="$1.49">{{ '₹99' if india else '$1.49' }}</strong><span>for the first 30 days</span>{% endif %}
+        <strong data-price data-inr="{{ premium_prices.INR[term] }}" data-usd="{{ premium_prices.USD[term] }}">{{ prices[term] }}</strong>
+        <span>{{ 'for 30 days' if renewal else 'for the first 30 days' }}</span>
       </div>
-      {% if not renewal %}<p data-price data-inr="Then ₹299 per 30-day renewal" data-usd="Then $3.99 per 30-day renewal">{{ 'Then ₹299 per 30-day renewal' if india else 'Then $3.99 per 30-day renewal' }}</p>{% endif %}
+      {% if not renewal %}<p data-price data-inr="Then {{ premium_prices.INR.renewal }} per 30-day renewal" data-usd="Then {{ premium_prices.USD.renewal }} per 30-day renewal">Then {{ prices.renewal }} per 30-day renewal</p>{% endif %}
       {% if user %}
       {% if user.premium_until and user.plan == 'premium' %}<p>Your current term ends {{ user.premium_until.strftime('%b %d, %Y') }}.</p>{% endif %}
       <button class="button primary" type="button" id="checkout-button" data-key="{{ key or '' }}" data-order="{{ url_for('billing.create_order') }}" data-verify="{{ url_for('billing.verify_payment') }}" data-dashboard="{{ url_for('files.dashboard') }}" data-name="{{ user.name or '' }}" data-phone="{{ user.phone or '' }}">Continue to checkout {{ icon('arrow', 17) }}</button>

@@ -66,8 +66,10 @@
       </article>
       <article class="panel pricing-card premium-card">
         <h3>Premium</h3><p>For large files and frequent uploads.</p>
-        <div class="price"><strong data-price data-inr="₹99" data-usd="$1.49">{{ '₹99' if user and user.country and user.country.startswith('+91') else '$1.49' }}</strong><span>first month</span></div>
-        <ul class="check-list"><li>{{ icon('check', 17) }} 2 GB per file</li><li>{{ icon('check', 17) }} Unlimited storage and uploads</li><li>{{ icon('check', 17) }} Unlimited API requests</li><li>{{ icon('check', 17) }} Batch uploads</li></ul>
+        {% set prices = premium_prices.INR if user and user.country and user.country.startswith('+91') else premium_prices.USD %}
+        <div class="price"><strong data-price data-inr="{{ premium_prices.INR.intro }}" data-usd="{{ premium_prices.USD.intro }}">{{ prices.intro }}</strong><span>first month</span></div>
+        <p data-price data-inr="Then {{ premium_prices.INR.renewal }} per 30-day renewal" data-usd="Then {{ premium_prices.USD.renewal }} per 30-day renewal">Then {{ prices.renewal }} per 30-day renewal</p>
+        <ul class="check-list"><li>{{ icon('check', 17) }} 2 GB per file</li><li>{{ icon('check', 17) }} Unlimited storage and uploads</li><li>{{ icon('check', 17) }} Unlimited API requests</li><li>{{ icon('check', 17) }} Batch uploads, file filters, and bulk actions</li></ul>
         <a class="button primary" href="{{ url_for('billing.billing') }}">View Premium {{ icon('arrow', 16) }}</a>
       </article>
     </div>
