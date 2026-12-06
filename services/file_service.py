@@ -8,7 +8,7 @@ import filetype
 
 from extensions import get_db
 from services.deletion_service import ACTIVE_FILE
-from config import PLANS
+from config import PLANS, SAFE_MEDIA_TYPES
 from utils.helpers import format_size
 from utils.thumbnails import THUMBNAIL_FIELD, THUMBNAIL_SOURCE_LIMIT, make_thumbnail
 
@@ -42,7 +42,7 @@ def process_upload_core(file, user, task_id=None):
     header = file.read(2048)
     file.seek(0)
     kind = filetype.guess(header)
-    if not kind or not kind.mime.startswith(('image/', 'video/', 'audio/')):
+    if not kind or kind.mime not in SAFE_MEDIA_TYPES:
         return {'error': 'Invalid or unsafe file format detected. Only true images, videos, and audio files are allowed.'}, 400
         
     if user:
@@ -163,15 +163,16 @@ def process_upload_core(file, user, task_id=None):
             telegram_message_id = None
             telegram_parts = [{'file_id': upload_result, 'message_id': None}]
             
-    except Exception as e:
+    except Exception:
+        error = 'The storage provider could not save the file. Try again.'
         if task_id:
             with UPLOAD_STATUSES_LOCK:
                 UPLOAD_STATUSES[task_id] = {
                     'status': 'failed',
-                    'error': str(e),
+                    'error': error,
                     'timestamp': time.time()
                 }
-        return {'error': f'Failed to upload to storage: {str(e)}'}, 500
+        return {'error': error}, 502
     
     file_doc = {
         'filename': filename,

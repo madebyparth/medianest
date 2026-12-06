@@ -4,11 +4,12 @@ import secrets
 from flask import Blueprint, render_template, request, redirect, url_for, jsonify, g
 from bson.objectid import ObjectId
 
-from extensions import get_db, get_user, csrf
+from extensions import get_db, get_user, refresh_user_plan, csrf
 from config import PLANS
 from utils.helpers import format_size
 from services.deletion_service import ACTIVE_FILE, queue_file_deletions
 from services.file_service import process_upload_core, file_usage
+from services.request_limits import allow_requests
 
 api_bp = Blueprint('api', __name__)
 
@@ -23,8 +24,13 @@ def api_key_required(f):
         if not user:
             return jsonify({'error': 'Invalid API Key'}), 401
             
-        # Attach user to g (Flask global)
-        g.api_user = user
+        g.api_user = refresh_user_plan(user)
+        if not g.api_user:
+            return jsonify({'error': 'Invalid API Key'}), 401
+        plan = PLANS.get(g.api_user.get('plan'), PLANS['free_reg'])
+        limit = plan['daily_api_requests']
+        if limit != float('inf') and not allow_requests('developer-api', g.api_user['_id'], limit, 86400):
+            return jsonify({'error': 'Daily API request limit reached.'}), 429
         return f(*args, **kwargs)
     return decorated_function
 
@@ -55,6 +61,8 @@ def regenerate_api_key():
 @api_key_required
 def api_upload():
     user = g.api_user
+    plan = PLANS.get(user.get('plan'), PLANS['free_reg'])
+    request.upload_limit = plan['max_file_size'] + 1024 * 1024
     
     if 'file' not in request.files:
         return jsonify({'error': 'No file part'}), 400
@@ -86,6 +94,8 @@ def api_list_files():
     
     limit = request.args.get('limit', 50, type=int)
     skip = request.args.get('skip', 0, type=int)
+    if not 1 <= limit <= 100 or not 0 <= skip <= 100_000:
+        return jsonify({'error': 'Use a limit between 1 and 100 and a nonnegative skip up to 100000.'}), 400
     
     files_cursor = get_db().files.find({'user_id': user['_id'], **ACTIVE_FILE}).sort('upload_date', -1).skip(skip).limit(limit)
     
@@ -161,6 +171,8 @@ def api_get_user_info():
     
     plan_name = user.get('plan', 'free_reg')
     plan = PLANS.get(plan_name, PLANS['free_reg'])
+    storage_limit = plan.get('total_storage')
+    unlimited = storage_limit == float('inf')
     
     return jsonify({
         'success': True,
@@ -173,8 +185,8 @@ def api_get_user_info():
                 'files_count': count
             },
             'limits': {
-                'storage': plan['total_storage'],
-                'storage_formatted': format_size(plan['total_storage']),
+                'storage': None if unlimited else storage_limit,
+                'storage_formatted': format_size(storage_limit) if storage_limit is not None else None,
                 'max_file_size': plan['max_file_size']
             }
         }

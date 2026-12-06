@@ -110,10 +110,11 @@
 {% if workspace %}
 <dialog id="logout-dialog" class="dialog" aria-labelledby="logout-title">
   <form method="dialog" class="dialog-content">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <span class="icon-tile">{{ icon('logout') }}</span>
     <h2 id="logout-title">Log out?</h2>
     <p>You’ll need to sign in again to access your workspace.</p>
-    <div class="dialog-actions"><button class="button" autofocus>Cancel</button><a class="button primary" href="{{ url_for('auth.logout') }}">Log out</a></div>
+    <div class="dialog-actions"><button class="button" autofocus>Cancel</button><button class="button primary" formmethod="post" formaction="{{ url_for('auth.logout') }}">Log out</button></div>
   </form>
 </dialog>
 {% endif %}

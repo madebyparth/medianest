@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% set workspace = user is not none %}
-{% set india = user and user.country and user.country.startswith('+91') %}
+{% set india = currency == 'INR' %}
 {% set renewal = user and user.had_premium %}
 {% set term = 'renewal' if renewal else 'intro' %}
 {% set prices = premium_prices.INR if india else premium_prices.USD %}

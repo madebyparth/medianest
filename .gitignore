@@ -1,4 +1,5 @@
 .env
+/instance/session.key
 .old/
 __pycache__/
 *.py[cod]

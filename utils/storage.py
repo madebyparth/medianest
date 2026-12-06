@@ -195,11 +195,11 @@ class TelegramStorage:
                     monitor = MultipartEncoderMonitor(encoder, monitor_cb)
                     headers = {'Content-Type': monitor.content_type}
                     
-                    response = self.session.post(url, data=monitor, headers=headers)
+                    response = self.session.post(url, data=monitor, headers=headers, timeout=(4, 90))
                 else:
                     files = {'document': (filename, file_data, content_type)}
                     data = {'chat_id': str(self.chat_id)}
-                    response = self.session.post(url, data=data, files=files)
+                    response = self.session.post(url, data=data, files=files, timeout=(4, 90))
                 
                 response.raise_for_status()
                 result = response.json()
@@ -228,10 +228,9 @@ class TelegramStorage:
                 else:
                     raise Exception(f"Telegram API Error: {result.get('description')}")
                     
-            except Exception as e:
-                print(f"⚠️ Upload attempt {attempt + 1} failed for {filename}: {e}")
+            except Exception:
                 if attempt == max_retries - 1:
-                    raise e
+                    raise RuntimeError('The storage provider rejected the upload.') from None
                 time.sleep(2 ** attempt)
 
     def get_file_link(self, file_id):

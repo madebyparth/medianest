@@ -286,13 +286,17 @@ PHONE_EMAIL_CLIENT_ID=
 
 | Variable | Description |
 | --- | --- |
-| `SECRET_KEY` | Secret used to sign Flask sessions |
+| `SECRET_KEY` | Stable secret used to sign Flask sessions. Share this value across deployment replicas. Local development can use the generated key in `instance/session.key`. |
+| `SESSION_COOKIE_SECURE` | Set to `true` for an HTTPS deployment. Leave at `false` for local HTTP development. |
+| `TRUSTED_HOSTS` | Comma-separated hostnames that can serve the app. Set this to your public hostname in production. |
 | `MONGO_URI` | MongoDB connection URI |
 | `TELEGRAM_BOT_TOKEN` | Token for the Telegram bot used by the storage layer |
 | `TELEGRAM_CHAT_ID` | ID of the private Telegram channel/group used for storage |
 | `RAZORPAY_KEY` | Razorpay key used by the optional billing flow |
 | `RAZORPAY_SECRET` | Razorpay secret used for server-side payment verification |
 | `PHONE_EMAIL_CLIENT_ID` | Phone.Email client ID used for OTP authentication |
+
+Sign-in persists for seven days after the last active visit or action in MediaNest.
 
 Start the development server:
 

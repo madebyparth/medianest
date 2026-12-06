@@ -9,7 +9,8 @@ from flask import Blueprint, abort, render_template, request, redirect, url_for,
 from bson.objectid import ObjectId
 
 from extensions import get_db, get_user
-from config import PLANS
+from config import PLANS, SAFE_MEDIA_TYPES
+from services.request_limits import allow_requests
 from services.deletion_service import ACTIVE_FILE, queue_file_deletions
 from utils.helpers import format_size
 from utils.thumbnails import THUMBNAIL_FIELD, THUMBNAIL_SOURCE_LIMIT, make_thumbnail
@@ -118,14 +119,22 @@ def dashboard():
 @files_bp.route('/upload', methods=['POST'])
 def upload_file():
     user = get_user()
+    if not user and not allow_requests(
+        'guest-uploads', request.remote_addr, PLANS['free_no_reg']['max_daily_uploads'], 86400,
+    ):
+        return jsonify({'error': 'Guest upload limit reached. Sign in or try again tomorrow.'}), 429
     
     if 'file' not in request.files:
         return jsonify({'error': 'No file part'}), 400
         
     file = request.files['file']
     task_id = request.args.get('task_id')
+    if task_id and not re.fullmatch(r'[A-Za-z0-9_-]{16,100}', task_id):
+        return jsonify({'error': 'Invalid upload reference.'}), 400
+    cookie_token = session.get('csrf_token')
+    task_key = (cookie_token, task_id) if cookie_token and task_id else None
     
-    res_data, status_code = process_upload_core(file, user, task_id)
+    res_data, status_code = process_upload_core(file, user, task_key)
     
     if status_code == 200 and not user:
         anon_files = session.get('anon_files', [])
@@ -138,8 +147,9 @@ def upload_file():
 @files_bp.route('/upload-status/<task_id>')
 def upload_status_route(task_id):
     clean_old_statuses()
+    task_key = (session.get('csrf_token'), task_id)
     with UPLOAD_STATUSES_LOCK:
-        status = UPLOAD_STATUSES.get(task_id, {'status': 'not_started'})
+        status = UPLOAD_STATUSES.get(task_key, {'status': 'not_started'})
     return jsonify(status)
 
 @files_bp.route('/files')
@@ -313,8 +323,14 @@ def proxy_file(file_id):
 
     size = file.get('size', 0)
     mime_type = file.get('mime_type') or 'application/octet-stream'
+    attachment = mime_type not in SAFE_MEDIA_TYPES
+    if attachment:
+        mime_type = 'application/octet-stream'
     etag = f'{file["_id"]}-{size}'
     response = Response(content_type=mime_type)
+    response.headers['Content-Security-Policy'] = "default-src 'none'; sandbox"
+    if attachment:
+        response.headers['Content-Disposition'] = 'attachment'
     response.set_etag(etag)
     response.cache_control.private = True
     response.cache_control.max_age = MEDIA_MAX_AGE

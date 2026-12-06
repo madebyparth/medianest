@@ -11,8 +11,19 @@ TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
 PHONE_EMAIL_CLIENT_ID = os.getenv("PHONE_EMAIL_CLIENT_ID")
 PHONE_EMAIL_BASE_URL = "https://auth.phone.email"
+SESSION_COOKIE_SECURE = os.getenv('SESSION_COOKIE_SECURE', 'false').lower() == 'true'
+TRUSTED_HOSTS = [host.strip() for host in os.getenv('TRUSTED_HOSTS', '').split(',') if host.strip()]
 
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'mp4', 'webm', 'mov', 'avi', 'mkv', 'mp3', 'wav', 'ogg', 'm4a'}
+SAFE_MEDIA_TYPES = {
+    'image/jpeg', 'image/png', 'image/apng', 'image/gif', 'image/webp', 'image/bmp', 'image/tiff',
+    'image/avif', 'image/heic', 'image/heif', 'image/x-icon', 'image/vnd.microsoft.icon',
+    'video/mp4', 'video/webm', 'video/quicktime', 'video/x-msvideo', 'video/x-matroska',
+    'video/mpeg', 'video/ogg', 'video/x-m4v', 'video/x-ms-wmv', 'video/3gpp', 'video/x-flv',
+    'audio/mpeg', 'audio/mp4', 'audio/aac', 'audio/opus', 'audio/x-aiff',
+    'audio/ogg', 'audio/wav', 'audio/x-wav', 'audio/vnd.wave', 'audio/x-m4a',
+    'audio/flac', 'audio/x-flac', 'audio/webm', 'application/ogg',
+}
 
 #PLANS
 PLANS = {

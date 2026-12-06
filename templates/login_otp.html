@@ -12,6 +12,6 @@
   <button id="verify-code" class="button primary form-submit" type="submit">Verify and continue {{ icon('arrow', 16) }}</button>
 </form>
 <div class="auth-switch">Didn’t get a code? <button type="button" class="text-button" id="resend-code" data-endpoint="{{ url_for('auth.resend_otp') }}">Resend code</button></div>
-<a class="back-link" href="{{ url_for('auth.login_existing') if session.get('pending_login', {}).get('intent') == 'sign-in' else url_for('auth.login') }}">{{ icon('back', 16) }} Use a different number</a>
+<a class="back-link" href="{{ url_for('auth.login_existing') if session.get('login_intent') == 'sign-in' else url_for('auth.login') }}">{{ icon('back', 16) }} Use a different number</a>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='auth.js') }}" defer></script>{% endblock %}
